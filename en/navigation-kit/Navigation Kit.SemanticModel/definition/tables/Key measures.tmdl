@@ -47,26 +47,6 @@ table 'Key measures'
 		formatString: 0.0%
 		displayFolder: 2 Margin
 
-	/// Where the margin axis of the chart starts: a little under the lowest product, so that none is left out.
-	measure 'Margin axis start' =
-			VAR Items = CALCULATETABLE(ADDCOLUMNS(VALUES(Product[Product]), "@margin", [Gross margin %]), REMOVEFILTERS(Product))
-			VAR Lowest = MINX(Items, [@margin])
-			VAR Highest = MAXX(Items, [@margin])
-			RETURN
-			    IF(NOT ISBLANK(Lowest), Lowest - MAX(0.02, 0.15 * (Highest - Lowest)))
-		formatString: 0.0%
-		displayFolder: 2 Margin
-
-	/// Where the margin axis of the chart ends: a little over the highest product.
-	measure 'Margin axis end' =
-			VAR Items = CALCULATETABLE(ADDCOLUMNS(VALUES(Product[Product]), "@margin", [Gross margin %]), REMOVEFILTERS(Product))
-			VAR Lowest = MINX(Items, [@margin])
-			VAR Highest = MAXX(Items, [@margin])
-			RETURN
-			    IF(NOT ISBLANK(Highest), Highest + MAX(0.02, 0.15 * (Highest - Lowest)))
-		formatString: 0.0%
-		displayFolder: 2 Margin
-
 	/// Budgeted gross profit divided by budgeted revenue.
 	measure 'Gross margin budget %' = DIVIDE([Revenue budget] - SUM(Sales[Budget cost]), [Revenue budget])
 		formatString: 0.0%
