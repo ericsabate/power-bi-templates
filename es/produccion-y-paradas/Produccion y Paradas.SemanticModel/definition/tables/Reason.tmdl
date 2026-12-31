@@ -1,0 +1,33 @@
+/// Por qué se pierde tiempo. Va lento y Piezas malas salen de la lista de producción.
+table Reason
+
+	/// Por qué pierde tiempo una máquina.
+	column Reason
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Reason
+		sortByColumn: Order
+
+	/// Grupo del motivo.
+	column Kind
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Kind
+
+	/// Orden en pantalla.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition Reason = m
+		mode: import
+		source =
+				let
+					All = Table.Combine({#"Reason list", #table(type table [Reason = text, Kind = text], {{"Va lento", "Velocidad"}, {"Piezas malas", "Calidad"}})}),
+					Result = Table.TransformColumnTypes(Table.AddIndexColumn(All, "Order", 1), {{"Reason", type text}, {"Kind", type text}, {"Order", Int64.Type}})
+				in
+					Result
+

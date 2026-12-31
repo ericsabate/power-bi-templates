@@ -1,0 +1,49 @@
+/// Cinco lugares cortados como una tarta, para verlos de lado.
+table Slice
+
+	/// Clave y orden.
+	column 'Slice key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Slice key
+
+	/// Nombre del lugar.
+	column Slice
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Slice
+		sortByColumn: 'Slice key'
+
+	/// Lo que se ve en él.
+	column Text
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Text
+
+	/// Qué es el cero del gráfico.
+	column Zero
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Zero
+
+	partition Slice = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Slice key" = Int64.Type, #"Slice" = text, #"Text" = text, #"Zero" = text],
+						{
+							{1, "Tonga", "El fondo del Pacífico se hunde bajo Tonga más rápido que en ningún otro lugar. Uno de cada tres terremotos muy profundos del mundo ocurre en este corte.", "La línea discontinua es la fosa, donde el fondo empieza a hundirse"},
+							{2, "Japón", "El fondo del Pacífico se hunde bajo Japón. Ninguna cámara lo ha visto. Lo dibujan los terremotos, punto a punto.", "La línea discontinua es la fosa, donde el fondo empieza a hundirse"},
+							{3, "Chile", "El fondo del Pacífico se hunde bajo los Andes. Entre los 355 y los 515 km no hay ni un terremoto de este tamaño. Después vuelven.", "La línea discontinua es la fosa, donde el fondo empieza a hundirse"},
+							{4, "Java", "El fondo del Índico se hunde bajo Java. Entre los 265 y los 480 km no hay ni un terremoto de este tamaño.", "La línea discontinua es la fosa, donde el fondo empieza a hundirse"},
+							{5, "California", "Aquí no se hunde nada. Dos placas se rozan, una al lado de la otra, y por eso todos los terremotos están cerca de la superficie.", "La línea discontinua es la costa"}
+						}
+					)
+				in
+					Source
+

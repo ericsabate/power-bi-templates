@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Navigation Kit"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6715dd13-bcf7-5eab-b0a1-cb9e55510ce6"
+  }
+}

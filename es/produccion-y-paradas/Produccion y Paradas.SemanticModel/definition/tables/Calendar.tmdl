@@ -1,0 +1,71 @@
+/// Días de las semanas que se ven. El día empieza con el primer turno.
+table Calendar
+	dataCategory: Time
+
+	/// Una fila por día.
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Lunes de la semana.
+	column 'Week start'
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Week start
+
+	/// Lunes de la semana, como texto.
+	column Week
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Week
+		sortByColumn: 'Week start'
+
+	/// Lo mismo, con la última semana llamada Última: el informe siempre se abre en ella.
+	column 'Week to see'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Week to see
+		sortByColumn: 'Week start'
+
+	/// Día de la semana.
+	column Weekday
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: 'Weekday number'
+
+	/// 1 es lunes.
+	column 'Weekday number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Weekday number
+
+	/// Día de la semana y fecha, como texto.
+	column Day
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Day
+		sortByColumn: Date
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+					// Los nombres se escriben aquí, así no cambian con el idioma de cada ordenador
+					Names = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
+					Weekdays = {"lun", "mar", "mié", "jue", "vie", "sáb", "dom"},
+					Dates = List.Buffer(Factory[Days]),
+					Label = (d) => Text.From(Date.Day(d)) & " " & Names{Date.Month(d) - 1},
+					Last = Date.StartOfWeek(List.Max(Dates), Day.Monday),
+					Rows = List.Transform(Dates, (d) => let Monday = Date.StartOfWeek(d, Day.Monday) in {d, Monday, Label(Monday), if Monday = Last then "Última" else Label(Monday), Weekdays{Date.DayOfWeek(d, Day.Monday)}, Date.DayOfWeek(d, Day.Monday) + 1, Weekdays{Date.DayOfWeek(d, Day.Monday)} & " " & Label(d)}),
+					Result = Table.FromRows(Rows, type table [Date = date, Week start = date, Week = text, Week to see = text, Weekday = text, Weekday number = Int64.Type, Day = text])
+				in
+					Result
+

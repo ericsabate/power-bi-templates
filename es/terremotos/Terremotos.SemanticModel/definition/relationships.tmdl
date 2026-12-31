@@ -1,0 +1,16 @@
+relationship quake_place
+	fromColumn: Quake.'Place key'
+	toColumn: Place.'Place key'
+
+relationship quake_depth
+	fromColumn: Quake.'Depth key'
+	toColumn: Depth.'Depth key'
+
+relationship quake_strength
+	fromColumn: Quake.'Strength key'
+	toColumn: Strength.'Strength key'
+
+relationship quake_slice
+	fromColumn: Quake.'Slice key'
+	toColumn: Slice.'Slice key'
+

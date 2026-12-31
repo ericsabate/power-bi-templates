@@ -1,0 +1,24 @@
+/// Los canales del negocio.
+table Canal
+
+	/// Tiendas, online o B2B.
+	column Canal
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Canal
+
+	partition Canal = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Canal" = text],
+						{
+							{"Tiendas"},
+							{"Online"},
+							{"B2B"}
+						}
+					)
+				in
+					Source
+

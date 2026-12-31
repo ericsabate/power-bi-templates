@@ -1,0 +1,208 @@
+/// All the measures, in folders.
+table 'Key measures'
+
+	/// Made by Eric Sabaté Muga. Nothing depends on this measure: keep it, or delete it.
+	measure 'About this report' =
+			-- Thanks for looking inside. If you make it better, I would love to see it.
+			"Designed by Eric Sabaté Muga, linkedin.com/in/ericsabate"
+		displayFolder: 0 About
+
+	/// Number of earthquakes of magnitude 5 or more.
+	measure Earthquakes = COUNTROWS(Quake)
+		formatString: #,0
+		displayFolder: 1 Count
+
+	/// Part of all the earthquakes.
+	measure 'Share of earthquakes' = DIVIDE([Earthquakes], CALCULATE([Earthquakes], REMOVEFILTERS()))
+		formatString: 0.0%
+		displayFolder: 1 Count
+
+	/// Energy released, in joules. One more point of magnitude is about 32 times more energy.
+	measure Energy = SUM(Quake[Energy released])
+		formatString: 0.0E+00
+		displayFolder: 2 Energy
+
+	/// Part of all the energy released since 1900.
+	measure 'Share of energy' = DIVIDE([Energy], CALCULATE([Energy], REMOVEFILTERS()))
+		formatString: 0%
+		displayFolder: 2 Energy
+
+	/// The biggest magnitude.
+	measure Strongest = MAX(Quake[Magnitude])
+		formatString: 0.0
+		displayFolder: 2 Energy
+
+	/// Kilometres down of the deepest one.
+	measure Deepest = MAX(Quake[Depth])
+		formatString: #,0
+		displayFolder: 3 Depth
+
+	/// Where the axis of the second page starts: the first kilometre of the slices.
+	measure 'Side start' = CALCULATE(MIN(Quake[Kilometres along]), REMOVEFILTERS())
+		formatString: #,0
+		displayFolder: 3 Depth
+
+	/// Where the axis of the second page ends: the last kilometre of the slices.
+	measure 'Side end' = CALCULATE(MAX(Quake[Kilometres along]), REMOVEFILTERS())
+		formatString: #,0
+		displayFolder: 3 Depth
+
+	/// The bottom of the second page: a little under the deepest earthquake.
+	measure 'Side bottom' = CALCULATE(MIN(Quake[Kilometres down]), REMOVEFILTERS()) * 1.03
+		formatString: #,0
+		displayFolder: 3 Depth
+
+	/// The top of the second page: a little over the ground, so that no dot is cut.
+	measure 'Side top' = -0.03 * [Side bottom]
+		formatString: #,0
+		displayFolder: 3 Depth
+
+	/// Earthquakes of magnitude 7 or more a year, from 1900 to 1969.
+	measure 'Big ones a year before 1970' = DIVIDE(CALCULATE([Earthquakes], REMOVEFILTERS(), Quake[Magnitude] >= 7, Quake[Year] < 1970), 70)
+		formatString: 0.0
+		displayFolder: 1 Count
+
+	/// Earthquakes of magnitude 7 or more a year, since 1970.
+	measure 'Big ones a year since 1970' =
+			VAR LastYear = CALCULATE(MAX(Quake[Year]), REMOVEFILTERS())
+			RETURN
+			    DIVIDE(CALCULATE([Earthquakes], REMOVEFILTERS(), Quake[Magnitude] >= 7, Quake[Year] >= 1970), LastYear - 1969)
+		formatString: 0.0
+		displayFolder: 1 Count
+
+	/// Where the axis of years starts.
+	measure 'First year of the axis' = CALCULATE(MIN(Quake[Year]), REMOVEFILTERS()) - 1
+		formatString: 0
+		displayFolder: 1 Count
+
+	/// Where the axis of years ends. It moves when you load newer earthquakes.
+	measure 'Last year of the axis' = CALCULATE(MAX(Quake[Year]), REMOVEFILTERS()) + 1
+		formatString: 0
+		displayFolder: 1 Count
+
+	/// The last day of the data. It is next to the menu of every page.
+	measure 'Data until' = "Data until " & FORMAT(CALCULATE(MAX(Quake[Date]), REMOVEFILTERS()), "d mmm yyyy")
+		displayFolder: 4 Words
+
+	/// Title of the first page. It changes with what you choose.
+	measure Headline =
+			VAR Strong = SELECTEDVALUE(Strength[Strength key])
+			VAR Share_ = [Share of earthquakes] * 100
+			VAR Force = [Share of energy] * 100
+			RETURN
+			    -- eric: these dots are the only map on this page. Nobody drew the coasts or the plates
+			    IF(
+			        ISBLANK(Strong),
+			        FORMAT([Earthquakes], "#,0", USERCULTURE()) & " earthquakes draw the edges of the plates",
+			        FORMAT(Share_, IF(Share_ < 10, "0.0", "0")) & "% of the earthquakes, " & FORMAT(Force, IF(Force < 1, "0.0", "0")) & "% of the energy"
+			    )
+		displayFolder: 4 Words
+
+	/// Why the columns grow.
+	measure 'Years note' = "More sensors, not more earthquakes. The big ones, 7 or more: " & FORMAT([Big ones a year before 1970], "0", USERCULTURE()) & " a year before 1970 and " & FORMAT([Big ones a year since 1970], "0", USERCULTURE()) & " since then"
+		displayFolder: 4 Words
+
+	/// What the strongest earthquakes release.
+	measure 'Energy note' =
+			VAR N = DIVIDE(CALCULATE([Earthquakes], REMOVEFILTERS(Strength), Strength[Strength key] = 3), CALCULATE([Earthquakes], REMOVEFILTERS(Strength)))
+			VAR E = DIVIDE(CALCULATE([Energy], REMOVEFILTERS(Strength), Strength[Strength key] = 3), CALCULATE([Energy], REMOVEFILTERS(Strength)))
+			RETURN
+			    FORMAT(N * 100, "0.0", USERCULTURE()) & "% of them release " & FORMAT(E * 100, "0", USERCULTURE()) & "% of the energy"
+		displayFolder: 4 Words
+
+	/// Title of the second page.
+	measure 'Side headline' = "Under " & MAX(Slice[Slice]) & ", the deepest one was " & [Deepest] & " km down"
+		displayFolder: 4 Words
+
+	/// What you see in the slice.
+	measure 'Side text' = MAX(Slice[Text])
+		displayFolder: 4 Words
+
+	/// How many earthquakes there are in the slice.
+	measure 'Side count' = FORMAT([Earthquakes], "#,0", USERCULTURE()) & " earthquakes"
+		displayFolder: 4 Words
+
+	/// What the zero of the chart is.
+	measure 'Side axis' = MAX(Slice[Zero])
+		displayFolder: 4 Words
+
+	/// Name, depth, number and share, for the buttons.
+	measure 'Depth button' =
+			VAR Count_ = [Earthquakes]
+			VAR All_ = CALCULATE([Earthquakes], REMOVEFILTERS(Depth))
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='356' height='58' viewBox='0 0 356 58'>" & "<circle cx='14' cy='29' r='9' fill='" & SUBSTITUTE(MAX(Depth[Colour]), "#", "%23") & "'/><text x='36' y='26' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='17' fill='%23F6F1E7'>" & MAX(Depth[How deep]) & "</text><text x='36' y='45' font-family='Segoe UI,Arial' font-size='13' fill='%23B0AA9E'>" & MAX(Depth[Range]) & "</text><text x='348' y='26' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='17' fill='%23F6F1E7'>" & FORMAT(Count_, "#,0", USERCULTURE()) & "</text><text x='348' y='45' text-anchor='end' font-family='Segoe UI,Arial' font-size='13' fill='%23B0AA9E'>" & FORMAT(DIVIDE(Count_, All_) * 100, "0", USERCULTURE()) & "%25</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// How many earthquakes there are of each strength, and the energy they release.
+	measure 'Energy bars' =
+			VAR Groups =
+			    ADDCOLUMNS(
+			        ALL(Strength[Strength key], Strength[How strong]),
+			        "@n", CALCULATE([Earthquakes], REMOVEFILTERS(Strength), Strength[Strength key] = EARLIER(Strength[Strength key])),
+			        "@e", CALCULATE([Energy], REMOVEFILTERS(Strength), Strength[Strength key] = EARLIER(Strength[Strength key]))
+			    )
+			VAR N = SUMX(Groups, [@n])
+			VAR E = SUMX(Groups, [@e])
+			VAR Shares = ADDCOLUMNS(Groups, "@sn", DIVIDE([@n], N), "@se", DIVIDE([@e], E), "@c", SWITCH(Strength[Strength key], 1, "%237A6A3A", 2, "%23FF6B35", "%23FFFFFF"))
+			VAR A = ADDCOLUMNS(Shares, "@x", VAR K = Strength[Strength key] RETURN SUMX(FILTER(Shares, Strength[Strength key] < K), [@sn]))
+			VAR Z = ADDCOLUMNS(Shares, "@x", VAR K = Strength[Strength key] RETURN SUMX(FILTER(Shares, Strength[Strength key] < K), [@se]))
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='356' height='150' viewBox='0 0 356 150'>" & "<text x='0' y='14' font-family='Segoe UI,Arial' font-size='14' fill='%23FFFFFF' fill-opacity='.8'>How many there are</text>" & CONCATENATEX(A, "<rect x='" & ROUND([@x] * 356, 0) & "' y='24' width='" & MAX(2, ROUND([@sn] * 356, 0) - 2) & "' height='30' rx='4' fill='" & [@c] & "'/>", "") & "<text x='0' y='76' font-family='Segoe UI,Arial' font-size='14' fill='%23FFFFFF' fill-opacity='.8'>The energy they release</text>" & CONCATENATEX(Z, "<rect x='" & ROUND([@x] * 356, 0) & "' y='86' width='" & MAX(2, ROUND([@se] * 356, 0) - 2) & "' height='30' rx='4' fill='" & [@c] & "'/>", "") & "<circle cx='6' cy='138' r='5' fill='%237A6A3A'/><text x='16' y='143' font-family='Segoe UI,Arial' font-size='13' fill='%23FFFFFF'>5 to 6</text><circle cx='86' cy='138' r='5' fill='%23FF6B35'/><text x='96' y='143' font-family='Segoe UI,Arial' font-size='13' fill='%23FFFFFF'>6 to 7</text><circle cx='166' cy='138' r='5' fill='%23FFFFFF'/><text x='176' y='143' font-family='Segoe UI,Arial' font-size='13' fill='%23FFFFFF'>7 or more</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// The five strongest, with their part of all the energy.
+	measure 'Top five' =
+			VAR Best = TOPN(5, Quake, Quake[Magnitude], DESC, Quake[Quake key], ASC)
+			VAR Rows_ = ADDCOLUMNS(Best, "@r", RANKX(Best, Quake[Magnitude] - Quake[Quake key] / 1000000, , DESC), "@p", RELATED(Place[Place]), "@s", DIVIDE(Quake[Energy released], CALCULATE([Energy], REMOVEFILTERS())))
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='356' height='150' viewBox='0 0 356 150'>" & "" & CONCATENATEX(Rows_, VAR Y = [@r] * 30 - 10 RETURN "<text x='0' y='" & Y & "' font-family='Segoe UI,Arial' font-weight='700' font-size='17' fill='%23FFD23F'>" & FORMAT(Quake[Magnitude], "0.0", USERCULTURE()) & "</text><text x='42' y='" & Y & "' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='15' fill='%23F6F1E7'>" & SUBSTITUTE([@p], "&", "&amp;") & "</text><text x='288' y='" & Y & "' text-anchor='end' font-family='Segoe UI,Arial' font-size='14' fill='%23B0AA9E'>" & YEAR(Quake[Date]) & "</text><text x='356' y='" & Y & "' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='14' fill='%23F6F1E7'>" & IF([@s] >= 0.005, FORMAT([@s] * 100, "0", USERCULTURE()) & "%25", "") & "</text>", "") & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Where the slice is.
+	measure Finder =
+			VAR Chosen = SELECTEDVALUE(Slice[Slice key], 1)
+			VAR Where_ = SWITCH(Chosen, 1, "209,105", 2, "168,48", 3, "308,106", 4, "137,96", 5, "259,50")
+			VAR X = LEFT(Where_, SEARCH(",", Where_) - 1)
+			VAR Y = MID(Where_, SEARCH(",", Where_) + 1, 9)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='348' height='155' viewBox='0 0 348 155'>" & "<defs><clipPath id='c'><rect width='348' height='155' rx='14'/></clipPath></defs><image href='" & MAX(Picture[Image]) & "' width='348' height='155' clip-path='url(%23c)'/><circle cx='" & X & "' cy='" & Y & "' r='17' fill='%23FFD23F' fill-opacity='.22'/><circle cx='" & X & "' cy='" & Y & "' r='11' fill='none' stroke='%23FFD23F' stroke-width='3'/>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Earthquakes at each depth in the slice.
+	measure 'Depth bars' =
+			VAR Top_ = [Earthquakes]
+			VAR Rows_ = ADDCOLUMNS(FILTER(ALL(Depth), Depth[Depth key] < 4), "@n", CALCULATE([Earthquakes], REMOVEFILTERS(Depth), Depth[Depth key] = EARLIER(Depth[Depth key])) + 0)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='348' height='112' viewBox='0 0 348 112'>" & "" & CONCATENATEX(Rows_, VAR Y = Depth[Depth key] * 37 - 37 RETURN "<text x='0' y='" & Y + 23 & "' font-family='Segoe UI,Arial' font-size='14.5' fill='%23FFFFFF'>" & Depth[How deep] & "</text><rect x='106' y='" & Y + 8 & "' width='" & IF([@n] = 0, 0, MAX(3, ROUND(DIVIDE([@n], Top_) * 176, 0))) & "' height='22' rx='5' fill='" & SUBSTITUTE(Depth[Colour], "#", "%23") & "'/><text x='348' y='" & Y + 24 & "' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='15.5' fill='%23FFFFFF'>" & FORMAT([@n], "#,0", USERCULTURE()) & "</text>", "") & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Small report shown when the pointer is on an earthquake.
+	measure 'Tooltip quake' =
+			VAR One = TOPN(1, Quake, Quake[Magnitude], DESC, Quake[Quake key], ASC)
+			VAR Subject = SUBSTITUTE(MAXX(One, RELATED(Place[Place])), "&", "&amp;")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='140' viewBox='0 0 300 140'>" & "<rect width='300' height='5' fill='%23F6F1E7'/><text x='16' y='36' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%23F6F1E7'>" & Subject & "</text><path d='M16 49H284' stroke='%2326262F'/><text x='16' y='68' font-family='Segoe UI,Arial' font-size='13' fill='%23B0AA9E'>Date</text><text x='284' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23F6F1E7'>" & FORMAT(MAXX(One, Quake[Date]), "dd/mm/yyyy") & "</text><path d='M16 76H284' stroke='%2326262F'/><text x='16' y='95' font-family='Segoe UI,Arial' font-size='13' fill='%23B0AA9E'>Magnitude</text><text x='284' y='95' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23F6F1E7'>" & FORMAT(MAXX(One, Quake[Magnitude]), "0.0", USERCULTURE()) & "</text><path d='M16 103H284' stroke='%2326262F'/><text x='16' y='122' font-family='Segoe UI,Arial' font-size='13' fill='%23B0AA9E'>Depth</text><text x='284' y='122' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23F6F1E7'>" & IF(ISBLANK(MAXX(One, Quake[Depth])), "?", FORMAT(MAXX(One, Quake[Depth]), "#,0", USERCULTURE()) & " km") & "</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Empty column. Keeps the table visible.
+	column Note
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Note
+
+	partition 'Key measures' = m
+		mode: import
+		source =
+				let
+					Source = #table(type table [Note = text], {})
+				in
+					Source
+

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Resultados Ejecutivos"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "0e6321c8-5d75-52e6-9ca6-e8fbf5d4e37f"
+  }
+}

@@ -1,0 +1,53 @@
+/// Orders of the last year that arrived, and how long they took.
+table Delivery
+
+	/// Key of the delivery.
+	column 'Delivery key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Delivery key
+
+	/// Must match Supplier[Supplier key].
+	column 'Supplier key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Supplier key
+
+	/// Day of the order.
+	column Ordered
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Ordered
+
+	/// Day it arrived.
+	column Arrived
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Arrived
+
+	/// Days from order to delivery.
+	column Days
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Days
+
+	partition Delivery = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("bZdLkuQwCETvUut2hEDod5aOuf81xjbIJrN6UQsczxKVkEL+/f3I5+f+adF2iB4yPOhHkUPq59/P70eJ0ZkYHTdTX+Z+XF5Gz/hmjBitiZFyMw2Y81VLgbab6cTIu049xJlBjLbEqOczgal5HTv/580sYjQz8d/P1DNk534ZWg4JQUnpdqjvJkqQ9gx5OQS1bjnvfkhsZwSpJkjNIVS758T7VeYb6gSlxMchLqUMgmpJ0E4cBR9HWU8wz5ccWgSpJCiqq6j4zG2yzjI5JASlxE/Ia6dKkOaVoikVFb9ffoPQSY2gV3Epj5VA8fP5m/gZ1NiuEyRvcDorJLhTyK4s2X4BTYaydcW7QNcL+XMwqZfF65mfl+xS364KQHrVNNnUdapKkIDFA6oA1dyZ9dr7hoyhlaFIvBGUTgLbBa4dIMv9ZPu4qIMgcHA0XZ0EJSO03QUVFW+HZChOOSsEJcWvlR1CxXtOvO/ETQmSmU3oilslSCc69YZQ8XFIDkJxawytFESPGyo+c4HnbhUbBEnLTnUH2yQoJb72+WSo+MqduXY/tUIQODgOjAaKX8/B5l6WpgRJtnMk3i7Fa5697dvBzQiq2eZR4NZe6NvBNaBOkJIJb2gAdDs7mdML3CZB0rMJA1oEwQSOc7wXgGruJ9sSdCEIZnBs1xUgywW25+JQCUqd+ZizG0HoYO/MjorDDG67x3snCGZwKN5RcXZwQJOgpPh4dFoEgYPFdRqo+Mij7DHnEILSUJw78YGKz+uW92XOUQlKPf6M12EEaTbnvtCh4iufmevZrhP01wweoPiXg/2kG5Ogd0pdMzi2uxS3Pxzss9bvdLMQVOGe7GWZ8kL76g2z9oaUIIXAE58VIHJw3GqnESTz+5o9G0Hg4Gi62QECB9ftljkIUrBzJD4Bsmuifg3quQgSsLl35ioEgYNjlC1UvOUvlrbdspQgBTvHSqh4z0fPY/NlBMGlPQq8GkEKNvf2Xaj4yImP7ZY1CNLyPagXKk4OjnvBWgRJDvZ3SylE6crDtgWFmtMUDntKUaIUnB7fNwVUZxeXTRlR7/lzDeIz+3//AQ==", BinaryEncoding.Base64), Compression.Deflate)), {"Delivery key", "Supplier key", "Ordered", "Arrived"}),
+					Typed = Table.TransformColumnTypes(Source, {{"Delivery key", Int64.Type}, {"Supplier key", Int64.Type}, {"Ordered", type date}, {"Arrived", type date}}, "en-US"),
+					Counted = Table.AddColumn(Typed, "Days", each Duration.Days([Arrived] - [Ordered]), Int64.Type)
+				in
+					Counted
+

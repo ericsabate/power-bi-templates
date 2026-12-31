@@ -1,0 +1,132 @@
+relationship production_line
+	fromColumn: Production.Line
+	toColumn: Line.Line
+
+relationship production_step
+	fromColumn: Production.Step
+	toColumn: Step.Step
+
+relationship production_machine
+	fromColumn: Production.Machine
+	toColumn: Machine.Machine
+
+relationship production_calendar
+	fromColumn: Production.Date
+	toColumn: Calendar.Date
+
+relationship production_clock
+	fromColumn: Production.Hour
+	toColumn: Clock.Hour
+
+relationship production_shift
+	fromColumn: Production.Shift
+	toColumn: Shift.Shift
+
+relationship loss_line
+	fromColumn: Loss.Line
+	toColumn: Line.Line
+
+relationship loss_step
+	fromColumn: Loss.Step
+	toColumn: Step.Step
+
+relationship loss_machine
+	fromColumn: Loss.Machine
+	toColumn: Machine.Machine
+
+relationship loss_reason
+	fromColumn: Loss.Reason
+	toColumn: Reason.Reason
+
+relationship loss_calendar
+	fromColumn: Loss.Date
+	toColumn: Calendar.Date
+
+relationship loss_clock
+	fromColumn: Loss.Hour
+	toColumn: Clock.Hour
+
+relationship loss_shift
+	fromColumn: Loss.Shift
+	toColumn: Shift.Shift
+
+relationship pace_line
+	fromColumn: Pace.Line
+	toColumn: Line.Line
+
+relationship pace_step
+	fromColumn: Pace.Step
+	toColumn: Step.Step
+
+relationship pace_calendar
+	fromColumn: Pace.Date
+	toColumn: Calendar.Date
+
+relationship pace_clock
+	fromColumn: Pace.Hour
+	toColumn: Clock.Hour
+
+relationship pace_shift
+	fromColumn: Pace.Shift
+	toColumn: Shift.Shift
+
+relationship gain_line
+	fromColumn: Gain.Line
+	toColumn: Line.Line
+
+relationship gain_step
+	fromColumn: Gain.Step
+	toColumn: Step.Step
+
+relationship gain_reason
+	fromColumn: Gain.Reason
+	toColumn: Reason.Reason
+
+relationship gain_calendar
+	fromColumn: Gain.Date
+	toColumn: Calendar.Date
+
+relationship gain_cut
+	fromColumn: Gain.Share
+	toColumn: Cut.Share
+
+relationship plan_line
+	fromColumn: Plan.Line
+	toColumn: Line.Line
+
+relationship plan_step
+	fromColumn: Plan.Step
+	toColumn: Step.Step
+
+relationship plan_reason
+	fromColumn: Plan.Reason
+	toColumn: Reason.Reason
+
+relationship plan_calendar
+	fromColumn: Plan.Date
+	toColumn: Calendar.Date
+
+relationship stop_line
+	fromColumn: Stop.Line
+	toColumn: Line.Line
+
+relationship stop_step
+	fromColumn: Stop.Step
+	toColumn: Step.Step
+
+relationship stop_machine
+	fromColumn: Stop.Machine
+	toColumn: Machine.Machine
+
+relationship stop_reason
+	fromColumn: Stop.Reason
+	toColumn: Reason.Reason
+
+relationship stop_calendar
+	fromColumn: Stop.Date
+	toColumn: Calendar.Date
+
+relationship stop_shift
+	fromColumn: Stop.Shift
+	toColumn: Shift.Shift
+

@@ -1,0 +1,36 @@
+/// Los pasos de las líneas, en orden.
+table Step
+
+	/// Nombre del paso.
+	column Step
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Step
+		sortByColumn: Order
+
+	/// Orden en la línea.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	/// Dibujo del paso: mixer (mezcladora), press (prensa), spray (esmaltado), oven (horno), robot, tank (depósitos), cutter (sierra) o machine (cualquiera).
+	column Drawing
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Drawing
+
+	partition Step = m
+		mode: import
+		source =
+				let
+					Numbered = Table.Combine(List.Transform(List.Distinct(#"Machine list"[Line]), (l) => Table.AddIndexColumn(Table.Distinct(Table.SelectRows(#"Machine list", each [Line] = l), {"Step"}), "Place", 1))),
+					Grouped = Table.Group(Numbered, {"Step"}, {{"Place", each List.Max([Place])}, {"Drawing", each List.First([Drawing])}}),
+					Sorted = Table.AddIndexColumn(Table.Sort(Grouped, {{"Place", Order.Ascending}}), "Order", 1),
+					Result = Table.TransformColumnTypes(Table.SelectColumns(Sorted, {"Step", "Order", "Drawing"}), {{"Step", type text}, {"Order", Int64.Type}, {"Drawing", type text}})
+				in
+					Result
+

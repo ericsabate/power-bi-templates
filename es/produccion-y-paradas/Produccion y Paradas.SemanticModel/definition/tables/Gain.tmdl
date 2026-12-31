@@ -1,0 +1,64 @@
+/// Piezas terminadas que recuperarías en una semana sin parte de una causa. Calculado con la línea entera, hora a hora.
+table Gain
+
+	/// Línea de la máquina.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Paso de la línea.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Por qué se perdió.
+	column Reason
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Reason
+
+	/// Lunes de la semana.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Parte de la causa que se quita.
+	column Share
+		dataType: double
+		isHidden
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Share
+
+	/// Más piezas terminadas.
+	column Pieces
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Pieces
+
+	/// El margen que dejan.
+	column Money
+		dataType: double
+		isHidden
+		formatString: #,0 €
+		summarizeBy: none
+		sourceColumn: Money
+
+	partition Gain = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Gains], type table [Line = text, Step = text, Reason = text, Date = date, Share = number, Pieces = number, Money = number])
+				in
+					Source
+

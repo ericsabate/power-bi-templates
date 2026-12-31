@@ -1,0 +1,17 @@
+# Reviews every report of this repository on each change. The list of findings is in the summary of the run.
+name: Report check
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  english:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ericsabate/power-bi-skills@main
+        with: { path: en, fail-on: 95 }
+  spanish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ericsabate/power-bi-skills@main
+        with: { path: es, fail-on: 95, lang: es }

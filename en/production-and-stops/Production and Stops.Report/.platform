@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Production and Stops"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6a98d09c-dc34-537a-b224-4557a5e63070"
+  }
+}

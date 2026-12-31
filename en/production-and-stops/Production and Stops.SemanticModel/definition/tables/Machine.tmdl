@@ -1,0 +1,27 @@
+/// The machines, in the order of your list.
+table Machine
+
+	/// Name of the machine.
+	column Machine
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Machine
+		sortByColumn: Order
+
+	/// Display order.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition Machine = m
+		mode: import
+		source =
+				let
+					Numbered = Table.AddIndexColumn(#"Machine list", "Order", 1),
+					Result = Table.TransformColumnTypes(Table.SelectColumns(Numbered, {"Machine", "Order"}), {{"Machine", type text}, {"Order", Int64.Type}})
+				in
+					Result
+

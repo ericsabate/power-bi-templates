@@ -1,0 +1,32 @@
+/// Canales de venta.
+table Channel
+
+	/// Clave del canal.
+	column 'Channel key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Channel key
+
+	/// Nombre del canal.
+	column Channel
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Channel
+
+	partition Channel = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Channel key" = Int64.Type, #"Channel" = text],
+						{
+							{1, "Tiendas"},
+							{2, "Online"},
+							{3, "Mayorista"}
+						}
+					)
+				in
+					Source
+

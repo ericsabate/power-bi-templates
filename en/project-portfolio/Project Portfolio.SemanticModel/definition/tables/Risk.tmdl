@@ -1,0 +1,66 @@
+/// What can still go wrong, its chance and what you do about it.
+table Risk
+
+	/// Project of the risk.
+	column Project
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Project
+
+	/// What can happen.
+	column Risk
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Risk
+
+	/// From 0 to 1.
+	column Chance
+		dataType: double
+		isHidden
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Chance
+
+	/// What it would cost.
+	column Cost
+		dataType: double
+		isHidden
+		formatString: €#,0
+		summarizeBy: none
+		sourceColumn: Cost
+
+	/// What you do so it does not happen.
+	column 'What we do'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: What we do
+
+	partition Risk = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Project" = text, #"Risk" = text, #"Chance" = number, #"Cost" = number, #"What we do" = text],
+						{
+							{"Homes", "The structure crew leaves", 0.3, 260000, "Bonus for the last floor"},
+							{"Homes", "Bathroom tiles arrive late", 0.4, 90000, "Order them now"},
+							{"Homes", "Noise complaints", 0.5, 40000, "No drilling before nine"},
+							{"Hotel", "Glass gets more expensive", 0.5, 310000, "Fix the price before January"},
+							{"Hotel", "Water under the foundations", 0.2, 420000, "Two more ground tests"},
+							{"Hotel", "Brand changes the rooms", 0.3, 180000, "Close the design now"},
+							{"Market", "Rain while the roof is open", 0.5, 110000, "Cover it with a tent"},
+							{"Market", "Stalls need more space", 0.3, 70000, "Meeting on 10 December"},
+							{"Clinic", "New model of X-ray machine", 0.3, 140000, "Ask for final drawings"},
+							{"Clinic", "A second fire exit", 0.2, 190000, "Ask the fire service"},
+							{"School", "Homes delays the facades", 0.6, 120000, "Look for a second crew"},
+							{"School", "Asbestos in the old wall", 0.1, 260000, "Test it before the roof"},
+							{"Offices", "Permit two months late", 0.4, 230000, "Weekly call with the council"},
+							{"Offices", "A tenant wants other floors", 0.3, 160000, "Decide before the structure"},
+							{"Library", "Damp in the archive", 0.2, 80000, "Leave the heating on"},
+							{"Pool", "The water test fails", 0.1, 60000, "Second test in December"}
+						}
+					)
+				in
+					Source
+

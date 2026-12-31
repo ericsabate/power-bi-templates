@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+  "themeCollection": {
+    "customTheme": {
+      "name": "night-amber.json",
+      "reportVersionAtImport": {
+        "visual": "2.4.0",
+        "report": "3.0.0",
+        "page": "2.0.0"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "night-amber.json",
+          "path": "night-amber.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "canvas.svg",
+          "path": "canvas.svg",
+          "type": "Image"
+        },
+        {
+          "name": "night_glow.svg",
+          "path": "night_glow.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_pair.svg",
+          "path": "nav_pair.svg",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "defaultDrillFilterOtherVisuals": true
+  }
+}

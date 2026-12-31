@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Cartera de Proyectos"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "01f670ce-7aca-5511-9e51-de321fb1d8b9"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/2.4.0/schema.json",
+  "position": {
+    "x": 18.0,
+    "y": 854.0,
+    "z": 10000,
+    "height": 93.0,
+    "width": 288.0,
+    "tabOrder": 2000
+  },
+  "objects": {
+    "image": [
+      {
+        "properties": {
+          "fit": {
+            "expr": {
+              "Literal": {
+                "Value": "'Fit'"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

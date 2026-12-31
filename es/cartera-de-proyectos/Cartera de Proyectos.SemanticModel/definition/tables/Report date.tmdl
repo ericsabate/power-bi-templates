@@ -1,0 +1,29 @@
+/// El día del informe.
+table 'Report date'
+	isHidden
+
+	/// Día en que se anotó el avance.
+	column Today
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Today
+
+	/// Su número de día laborable.
+	column 'Working day'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Working day
+
+	partition 'Report date' = m
+		mode: import
+		source =
+				let
+					Source = Table.SelectRows(Calendar, each [Date] = #"Status date"),
+					Chosen = Table.RenameColumns(Table.SelectColumns(Source, {"Date", "Working day"}), {{"Date", "Today"}})
+				in
+					Chosen
+

@@ -1,0 +1,60 @@
+/// Rows of the profit and loss statement. Add a row here to add a cost account.
+table Statement
+
+	/// REV, COGS, GP and OP are calculated. Any other key must match Costs[Account key].
+	column 'Line key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line key
+
+	/// Position in the statement.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	/// Name shown in the statement.
+	column Line
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Line
+		sortByColumn: Order
+
+	/// Line for detail, Total for a subtotal.
+	column Kind
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Kind
+
+	/// Name for charts with little space.
+	column 'Short name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Short name
+		sortByColumn: Order
+
+	partition Statement = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Line key" = text, #"Order" = Int64.Type, #"Line" = text, #"Kind" = text, #"Short name" = text],
+						{
+							{"REV", 1, "Revenue", "Line", "Revenue"},
+							{"COGS", 2, "Cost of goods", "Line", "Goods"},
+							{"GP", 3, "Gross profit", "Total", "Gross"},
+							{"PAY", 4, "Payroll", "Line", "Payroll"},
+							{"RENT", 5, "Rent and energy", "Line", "Rent"},
+							{"MKT", 6, "Marketing", "Line", "Mktg"},
+							{"LOG", 7, "Logistics", "Line", "Logistics"},
+							{"ADM", 8, "Systems and admin", "Line", "Systems"},
+							{"OP", 9, "Operating profit", "Total", "Profit"}
+						}
+					)
+				in
+					Source
+

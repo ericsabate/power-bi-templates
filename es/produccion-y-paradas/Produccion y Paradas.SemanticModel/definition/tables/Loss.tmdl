@@ -1,0 +1,86 @@
+/// Minutos perdidos por cada máquina, hora y motivo.
+table Loss
+
+	/// Línea de la máquina.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Paso de la línea.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Nombre de la máquina.
+	column Machine
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Machine
+
+	/// Por qué se perdió.
+	column Reason
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Reason
+
+	/// Día del turno. Una noche es del día en que empieza.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Hora del reloj.
+	column Hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour
+
+	/// Turno de la hora.
+	column Shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Shift
+
+	/// Minutos perdidos.
+	column Minutes
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Minutes
+
+	/// Piezas terminadas que serían si solo contaran los minutos.
+	column Pieces
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Pieces
+
+	/// Minutos perdidos mientras su paso marcaba el ritmo. Con dos máquinas en paralelo, cada una cuenta la mitad.
+	column 'Pace minutes'
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Pace minutes
+
+	partition Loss = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Losses], type table [Line = text, Step = text, Machine = text, Reason = text, Date = date, Hour = Int64.Type, Shift = text, Minutes = number, Pieces = number, Pace minutes = number])
+				in
+					Source
+

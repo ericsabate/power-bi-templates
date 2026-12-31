@@ -1,0 +1,47 @@
+/// One row per day. Marked as the date table.
+table Date
+	dataCategory: Time
+
+	/// Calendar day.
+	column Date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Date
+		isKey
+
+	/// Calendar year.
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Year
+
+	/// 1 to 12, used to sort months.
+	column 'Month number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Month number
+
+	/// Month of the year.
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month number'
+
+	partition Date = m
+		mode: import
+		source =
+				let
+					First = #date(2024, 1, 1),
+					Last = #date(2026, 11, 30),
+					Days = Table.FromList(List.Dates(First, Duration.Days(Last - First) + 1, #duration(1, 0, 0, 0)), Splitter.SplitByNothing(), type table [Date = date]),
+					Years = Table.AddColumn(Days, "Year", each Date.Year([Date]), Int64.Type),
+					Numbers = Table.AddColumn(Years, "Month number", each Date.Month([Date]), Int64.Type),
+					Names = Table.AddColumn(Numbers, "Month", each {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}{[Month number] - 1}, type text)
+				in
+					Names
+

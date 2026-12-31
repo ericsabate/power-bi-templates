@@ -1,0 +1,49 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/2.4.0/schema.json",
+  "position": {
+    "x": 22.0,
+    "y": 524.0,
+    "z": 6000,
+    "height": 62.0,
+    "width": 284.0,
+    "tabOrder": 10000
+  },
+  "objects": {
+    "general": [
+      {
+        "properties": {
+          "paragraphs": [
+            {
+              "textRuns": [
+                {
+                  "value": "2  ",
+                  "textStyle": {
+                    "fontFamily": "Segoe UI Semibold",
+                    "fontSize": "12pt",
+                    "color": "#FFB224"
+                  }
+                },
+                {
+                  "value": "¿Cuántos muelles extra abrimos?",
+                  "textStyle": {
+                    "fontFamily": "Segoe UI Semibold",
+                    "fontSize": "12pt",
+                    "color": "#F3F1EC"
+                  }
+                },
+                {
+                  "value": "   Coste en miles de €: la cola en naranja, los equipos en gris",
+                  "textStyle": {
+                    "fontFamily": "Segoe UI",
+                    "fontSize": "9pt",
+                    "color": "#A9ABB5"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Cartera de Proyectos"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "85e7ad35-28a1-592d-9d59-740fd2bcd23a"
+  }
+}

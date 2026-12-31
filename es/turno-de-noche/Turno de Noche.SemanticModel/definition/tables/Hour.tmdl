@@ -1,0 +1,37 @@
+/// Las siete horas del turno de noche, en orden.
+table Hour
+
+	/// Orden de la hora en el turno. Debe ser 1, 2, 3... sin saltos.
+	column 'Hour key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour key
+
+	/// Hora de llegada de los camiones.
+	column Hour
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Hour
+		sortByColumn: 'Hour key'
+
+	partition Hour = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Hour key" = Int64.Type, #"Hour" = text],
+						{
+							{1, "23:00"},
+							{2, "00:00"},
+							{3, "01:00"},
+							{4, "02:00"},
+							{5, "03:00"},
+							{6, "04:00"},
+							{7, "05:00"}
+						}
+					)
+				in
+					Source
+

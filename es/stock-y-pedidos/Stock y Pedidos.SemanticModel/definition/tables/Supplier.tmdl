@@ -1,0 +1,41 @@
+/// Quién te vende y los días que promete.
+table Supplier
+
+	/// Clave del proveedor.
+	column 'Supplier key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Supplier key
+
+	/// Nombre del proveedor.
+	column Supplier
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Supplier
+
+	/// Días que prometen desde el pedido hasta la entrega.
+	column 'Promised days'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Promised days
+
+	partition Supplier = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Supplier key" = Int64.Type, #"Supplier" = text, #"Promised days" = Int64.Type],
+						{
+							{1, "Malabar Trade", 21},
+							{2, "Vera Import", 14},
+							{3, "Anatolia Foods", 18},
+							{4, "Mistral Herbs", 7}
+						}
+					)
+				in
+					Source
+

@@ -1,0 +1,36 @@
+/// Semanas de retraso para elegir.
+table Delay
+
+	/// Semanas más tarde de lo previsto.
+	column Weeks
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Weeks
+
+	/// Lo mismo, en días laborables.
+	column 'Working days'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Working days
+
+	partition Delay = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Weeks" = Int64.Type, #"Working days" = Int64.Type],
+						{
+							{0, 0},
+							{1, 5},
+							{2, 10},
+							{3, 15},
+							{4, 20},
+							{6, 30}
+						}
+					)
+				in
+					Source
+

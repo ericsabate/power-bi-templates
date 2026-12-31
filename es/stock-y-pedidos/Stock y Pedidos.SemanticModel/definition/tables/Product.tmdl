@@ -1,0 +1,93 @@
+/// Una fila por producto: quién te lo vende, cuánto cuesta y lo que pesa un saco.
+table Product
+
+	/// Clave del producto.
+	column 'Product key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Product key
+
+	/// Nombre del producto.
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	/// Debe coincidir con Family[Family key].
+	column 'Family key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Family key
+
+	/// Debe coincidir con Supplier[Supplier key].
+	column 'Supplier key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Supplier key
+
+	/// Lo que te cuesta un kilo.
+	column Cost
+		dataType: double
+		isHidden
+		formatString: #,0.00 €
+		summarizeBy: none
+		sourceColumn: Cost
+
+	/// Lo que paga un cliente por un kilo.
+	column Price
+		dataType: double
+		isHidden
+		formatString: #,0.00 €
+		summarizeBy: none
+		sourceColumn: Price
+
+	/// Kilos de un saco o una caja. Los pedidos se redondean a unidades enteras.
+	column Sack
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Sack
+
+	partition Product = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Product key" = Int64.Type, #"Product" = text, #"Family key" = Int64.Type, #"Supplier key" = Int64.Type, #"Cost" = number, #"Price" = number, #"Sack" = number],
+						{
+							{1, "Pimienta negra", 1, 1, 7.2, 14.5, 100},
+							{2, "Pimienta blanca", 1, 1, 9.8, 19, 100},
+							{3, "Pimienta rosa", 1, 2, 22, 44, 20},
+							{4, "Pimienta de Sichuan", 1, 2, 26, 52, 20},
+							{5, "Cayena", 2, 1, 6.1, 12.8, 100},
+							{6, "Chipotle", 2, 2, 13.5, 27, 40},
+							{7, "Guindilla tailandesa", 2, 1, 11, 23, 40},
+							{8, "Chile ancho", 2, 2, 12.5, 25, 40},
+							{9, "Cúrcuma", 3, 1, 4.6, 9.9, 100},
+							{10, "Pimentón ahumado", 3, 3, 6.4, 13.2, 100},
+							{11, "Comino", 3, 3, 5.9, 11.8, 100},
+							{12, "Jengibre", 3, 1, 6.8, 13.9, 100},
+							{13, "Canela en rama", 4, 1, 10.4, 21, 80},
+							{14, "Anís estrellado", 4, 2, 15.5, 31, 40},
+							{15, "Cardamomo", 4, 1, 34, 66, 20},
+							{16, "Clavo", 4, 1, 14, 29, 40},
+							{17, "Orégano", 5, 3, 5.2, 11.5, 60},
+							{18, "Tomillo", 5, 4, 6.3, 13.4, 60},
+							{19, "Romero", 5, 4, 5.1, 11, 60},
+							{20, "Laurel", 5, 3, 8.7, 18.5, 40},
+							{21, "Hibisco", 6, 2, 7.4, 15.8, 80},
+							{22, "Lavanda", 6, 4, 12.2, 26, 40},
+							{23, "Capullos de rosa", 6, 3, 19.5, 41, 20},
+							{24, "Manzanilla", 6, 4, 8.9, 18.2, 60}
+						}
+					)
+				in
+					Source
+

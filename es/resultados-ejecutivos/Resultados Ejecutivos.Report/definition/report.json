@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+  "themeCollection": {
+    "customTheme": {
+      "name": "rambla-light.json",
+      "reportVersionAtImport": {
+        "visual": "2.4.0",
+        "report": "3.0.0",
+        "page": "2.0.0"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "rambla-light.json",
+          "path": "rambla-light.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "canvas.svg",
+          "path": "canvas.svg",
+          "type": "Image"
+        },
+        {
+          "name": "hero_384x226.svg",
+          "path": "hero_384x226.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_money_d.svg",
+          "path": "ic_money_d.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_chart.svg",
+          "path": "ic_chart.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_target.svg",
+          "path": "ic_target.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_box.svg",
+          "path": "ic_box.svg",
+          "type": "Image"
+        },
+        {
+          "name": "photo_shade.svg",
+          "path": "photo_shade.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_sidebar_810.svg",
+          "path": "nav_sidebar_810.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_now_home.svg",
+          "path": "nav_now_home.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_drawer_810_3.svg",
+          "path": "nav_drawer_810_3.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_filter.svg",
+          "path": "nav_filter.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_now_money.svg",
+          "path": "nav_now_money.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_now_box.svg",
+          "path": "nav_now_box.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_now_help.svg",
+          "path": "nav_now_help.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_sidebar_guide.svg",
+          "path": "nav_sidebar_guide.svg",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "defaultDrillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/2.4.0/schema.json",
+  "position": {
+    "x": 18.0,
+    "y": 272.0,
+    "z": 6000,
+    "height": 24.0,
+    "width": 288.0,
+    "tabOrder": 13000
+  },
+  "objects": {
+    "general": [
+      {
+        "properties": {
+          "paragraphs": [
+            {
+              "textRuns": [
+                {
+                  "value": "Si lo que falta va",
+                  "textStyle": {
+                    "fontFamily": "Segoe UI",
+                    "fontSize": "9pt",
+                    "color": "#D5E1F8"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

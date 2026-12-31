@@ -1,0 +1,64 @@
+/// Finished pieces you would get back in a week without part of a cause. Worked out with the whole line, hour by hour.
+table Gain
+
+	/// Line of the machine.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Step of the line.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Why it was lost.
+	column Reason
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Reason
+
+	/// Monday of the week.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Part of the cause that goes away.
+	column Share
+		dataType: double
+		isHidden
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Share
+
+	/// More finished pieces.
+	column Pieces
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Pieces
+
+	/// What they leave.
+	column Money
+		dataType: double
+		isHidden
+		formatString: €#,0
+		summarizeBy: none
+		sourceColumn: Money
+
+	partition Gain = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Gains], type table [Line = text, Step = text, Reason = text, Date = date, Share = number, Pieces = number, Money = number])
+				in
+					Source
+

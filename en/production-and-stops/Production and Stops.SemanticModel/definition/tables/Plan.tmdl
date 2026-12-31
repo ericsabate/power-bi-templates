@@ -1,0 +1,70 @@
+/// Five causes to cut by half in each week, in the best order.
+table Plan
+
+	/// Line of the machine.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Step of the line.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Why it was lost.
+	column Reason
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Reason
+
+	/// Monday of the week.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Order of the fix.
+	column Turn
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Turn
+
+	/// More finished pieces, after the fixes before.
+	column Pieces
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Pieces
+
+	/// What they leave.
+	column Money
+		dataType: double
+		isHidden
+		formatString: €#,0
+		summarizeBy: none
+		sourceColumn: Money
+
+	/// Step that sets the pace after this fix.
+	column Then
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Then
+
+	partition Plan = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Plan], type table [Line = text, Step = text, Reason = text, Date = date, Turn = Int64.Type, Pieces = number, Money = number, Then = text])
+				in
+					Source
+

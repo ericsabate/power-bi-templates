@@ -1,0 +1,75 @@
+/// One row for each project: who leads it, what you promised and what a late day costs. Fictional data.
+table Project
+
+	/// Name of the project. The same as in the task list.
+	column Project
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Project
+		sortByColumn: Order
+
+	/// Order in the street.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	/// Who leads the project.
+	column Lead
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Lead
+
+	/// Date promised to the customer.
+	column Promised
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		summarizeBy: none
+		sourceColumn: Promised
+
+	/// What each late day costs.
+	column 'Late day cost'
+		dataType: double
+		isHidden
+		formatString: €#,0
+		summarizeBy: none
+		sourceColumn: Late day cost
+
+	/// Money kept for surprises.
+	column Reserve
+		dataType: double
+		isHidden
+		formatString: €#,0
+		summarizeBy: none
+		sourceColumn: Reserve
+
+	/// Drawing: homes, clinic, market, school, hotel, library, pool or offices.
+	column Building
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Building
+
+	partition Project = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Project" = text, #"Order" = Int64.Type, #"Lead" = text, #"Promised" = date, #"Late day cost" = number, #"Reserve" = number, #"Building" = text],
+						{
+							{"Homes", 1, "Marta", #date(2027, 4, 30), 3100, 420000, "homes"},
+							{"Clinic", 2, "Pol", #date(2027, 4, 9), 2900, 260000, "clinic"},
+							{"Market", 3, "Irene", #date(2027, 4, 16), 1800, 210000, "market"},
+							{"School", 4, "Marta", #date(2027, 7, 30), 2400, 330000, "school"},
+							{"Hotel", 5, "Nil", #date(2027, 11, 26), 5200, 450000, "hotel"},
+							{"Library", 6, "Pol", #date(2027, 3, 12), 600, 160000, "library"},
+							{"Pool", 7, "Irene", #date(2026, 12, 18), 900, 90000, "pool"},
+							{"Offices", 8, "Nil", #date(2028, 2, 25), 2200, 380000, "offices"}
+						}
+					)
+				in
+					Source
+

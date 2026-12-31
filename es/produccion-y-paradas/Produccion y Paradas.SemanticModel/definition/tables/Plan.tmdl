@@ -1,0 +1,70 @@
+/// Cinco causas que reducir a la mitad en cada semana, en el mejor orden.
+table Plan
+
+	/// Línea de la máquina.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Paso de la línea.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Por qué se perdió.
+	column Reason
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Reason
+
+	/// Lunes de la semana.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Orden del arreglo.
+	column Turn
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Turn
+
+	/// Más piezas terminadas, después de los arreglos anteriores.
+	column Pieces
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Pieces
+
+	/// El margen que dejan.
+	column Money
+		dataType: double
+		isHidden
+		formatString: #,0 €
+		summarizeBy: none
+		sourceColumn: Money
+
+	/// Paso que marca el ritmo después de este arreglo.
+	column Then
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Then
+
+	partition Plan = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Plan], type table [Line = text, Step = text, Reason = text, Date = date, Turn = Int64.Type, Pieces = number, Money = number, Then = text])
+				in
+					Source
+

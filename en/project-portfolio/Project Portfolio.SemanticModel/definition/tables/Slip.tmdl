@@ -1,0 +1,36 @@
+/// The unfinished tasks, for the question: what if this one ends later?
+table Slip
+
+	/// Number of the task.
+	column 'Task key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Task key
+
+	/// Project and task.
+	column 'Late task'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Late task
+		sortByColumn: 'Task key'
+
+	/// 2 under way, 3 ready to start, 4 waiting for another task.
+	column Step
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Step
+
+	partition Slip = m
+		mode: import
+		source =
+				let
+					Open = Table.SelectRows(Task, each [Step] > 1),
+					Named = Table.AddColumn(Open, "Name", each [Project] & ": " & [Task], type text),
+					Chosen = Table.RenameColumns(Table.SelectColumns(Named, {"Task key", "Name", "Step"}), {{"Name", "Late task"}})
+				in
+					Chosen
+

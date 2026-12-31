@@ -1,0 +1,93 @@
+/// One row per product: who sells it to you, what it costs and the size of a sack.
+table Product
+
+	/// Key of the product.
+	column 'Product key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Product key
+
+	/// Name of the product.
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+	/// Must match Family[Family key].
+	column 'Family key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Family key
+
+	/// Must match Supplier[Supplier key].
+	column 'Supplier key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Supplier key
+
+	/// What a kilo costs you.
+	column Cost
+		dataType: double
+		isHidden
+		formatString: €#,0.00
+		summarizeBy: none
+		sourceColumn: Cost
+
+	/// What a customer pays for a kilo.
+	column Price
+		dataType: double
+		isHidden
+		formatString: €#,0.00
+		summarizeBy: none
+		sourceColumn: Price
+
+	/// Kilos in a sack or box. Orders are rounded up to whole ones.
+	column Sack
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Sack
+
+	partition Product = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Product key" = Int64.Type, #"Product" = text, #"Family key" = Int64.Type, #"Supplier key" = Int64.Type, #"Cost" = number, #"Price" = number, #"Sack" = number],
+						{
+							{1, "Black peppercorns", 1, 1, 7.2, 14.5, 100},
+							{2, "White peppercorns", 1, 1, 9.8, 19, 100},
+							{3, "Pink peppercorns", 1, 2, 22, 44, 20},
+							{4, "Sichuan pepper", 1, 2, 26, 52, 20},
+							{5, "Cayenne", 2, 1, 6.1, 12.8, 100},
+							{6, "Chipotle", 2, 2, 13.5, 27, 40},
+							{7, "Bird's eye chilli", 2, 1, 11, 23, 40},
+							{8, "Ancho", 2, 2, 12.5, 25, 40},
+							{9, "Turmeric", 3, 1, 4.6, 9.9, 100},
+							{10, "Smoked paprika", 3, 3, 6.4, 13.2, 100},
+							{11, "Cumin", 3, 3, 5.9, 11.8, 100},
+							{12, "Ginger", 3, 1, 6.8, 13.9, 100},
+							{13, "Cinnamon sticks", 4, 1, 10.4, 21, 80},
+							{14, "Star anise", 4, 2, 15.5, 31, 40},
+							{15, "Cardamom", 4, 1, 34, 66, 20},
+							{16, "Cloves", 4, 1, 14, 29, 40},
+							{17, "Oregano", 5, 3, 5.2, 11.5, 60},
+							{18, "Thyme", 5, 4, 6.3, 13.4, 60},
+							{19, "Rosemary", 5, 4, 5.1, 11, 60},
+							{20, "Bay leaves", 5, 3, 8.7, 18.5, 40},
+							{21, "Hibiscus", 6, 2, 7.4, 15.8, 80},
+							{22, "Lavender", 6, 4, 12.2, 26, 40},
+							{23, "Rose buds", 6, 3, 19.5, 41, 20},
+							{24, "Chamomile", 6, 4, 8.9, 18.2, 60}
+						}
+					)
+				in
+					Source
+

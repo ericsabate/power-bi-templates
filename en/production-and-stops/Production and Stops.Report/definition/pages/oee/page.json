@@ -1,0 +1,387 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "oee",
+  "displayName": "OEE",
+  "displayOption": "FitToPage",
+  "height": 810,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'canvas.svg'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "canvas.svg"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fill'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "weeks",
+      "target": "trend",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "oee",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "oee_goal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "kpi1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "kpi1_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "kpi2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "kpi2_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "kpi3",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "kpi3_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "trend",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "kinds",
+      "type": "NoFilter"
+    },
+    {
+      "source": "machines",
+      "target": "heat",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "oee",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "oee_goal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "kpi1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "kpi1_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "kpi2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "kpi2_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "kpi3",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "kpi3_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "machines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "kinds",
+      "type": "NoFilter"
+    },
+    {
+      "source": "trend",
+      "target": "heat",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "oee",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "oee_goal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "kpi1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "kpi1_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "kpi2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "kpi2_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "kpi3",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "kpi3_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "machines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "trend",
+      "type": "NoFilter"
+    },
+    {
+      "source": "kinds",
+      "target": "heat",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "oee",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "oee_goal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "kpi1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "kpi1_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "kpi2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "kpi2_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "kpi3",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "kpi3_note",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "trend",
+      "type": "NoFilter"
+    },
+    {
+      "source": "heat",
+      "target": "kinds",
+      "type": "NoFilter"
+    }
+  ]
+}

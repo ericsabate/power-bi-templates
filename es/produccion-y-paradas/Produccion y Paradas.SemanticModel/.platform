@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Produccion y Paradas"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "bc99cb64-ebec-53db-bb9f-92f37d578536"
+  }
+}

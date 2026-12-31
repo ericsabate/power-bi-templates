@@ -1,0 +1,36 @@
+/// Las tareas sin acabar, para la pregunta: ¿y si esta se retrasa?
+table Slip
+
+	/// Número de la tarea.
+	column 'Task key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Task key
+
+	/// Proyecto y tarea.
+	column 'Late task'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Late task
+		sortByColumn: 'Task key'
+
+	/// 2 en marcha, 3 lista para empezar, 4 espera a otra tarea.
+	column Step
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Step
+
+	partition Slip = m
+		mode: import
+		source =
+				let
+					Open = Table.SelectRows(Task, each [Step] > 1),
+					Named = Table.AddColumn(Open, "Name", each [Project] & ": " & [Task], type text),
+					Chosen = Table.RenameColumns(Table.SelectColumns(Named, {"Task key", "Name", "Step"}), {{"Name", "Late task"}})
+				in
+					Chosen
+

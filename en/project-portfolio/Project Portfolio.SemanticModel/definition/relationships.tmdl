@@ -1,0 +1,28 @@
+relationship task_project
+	fromColumn: Task.Project
+	toColumn: Project.Project
+
+relationship task_team
+	fromColumn: Task.Who
+	toColumn: Team.Team
+
+relationship chain_task
+	fromColumn: Chain.'Moves key'
+	toColumn: Task.'Task key'
+
+relationship link_task
+	fromColumn: Link.'To key'
+	toColumn: Task.'Task key'
+
+relationship cost_project
+	fromColumn: Cost.Project
+	toColumn: Project.Project
+
+relationship cost_calendar
+	fromColumn: Cost.Date
+	toColumn: Calendar.Date
+
+relationship risk_project
+	fromColumn: Risk.Project
+	toColumn: Project.Project
+

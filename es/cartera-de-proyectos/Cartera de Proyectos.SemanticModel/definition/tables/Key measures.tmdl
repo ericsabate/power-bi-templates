@@ -1,0 +1,683 @@
+/// Todas las medidas, en carpetas.
+table 'Key measures'
+
+	/// Hecho por Eric Sabaté Muga. Nada depende de esta medida: déjala o bórrala.
+	measure 'About this report' =
+			-- Gracias por mirar dentro. Si lo mejoras, me encantará verlo.
+			"Diseñado por Eric Sabaté Muga, linkedin.com/in/ericsabate"
+		displayFolder: 0 Acerca de
+
+	/// El día en que se anotó el avance. Cámbialo en el parámetro Status date.
+	measure Today = MAX('Report date'[Today])
+		formatString: dd/mm/yyyy
+		displayFolder: 1 Fechas
+
+	/// La fecha prometida al cliente.
+	measure 'Promised end' = MAX(Project[Promised])
+		formatString: dd/mm/yyyy
+		displayFolder: 1 Fechas
+
+	/// Cuándo acabará con el avance de hoy.
+	measure 'Forecast end' = MAX(Task[Forecast end])
+		formatString: dd/mm/yyyy
+		displayFolder: 1 Fechas
+
+	/// Días naturales entre la fecha prometida y la prevista. Cero si acaba a tiempo.
+	measure 'Days late' = SUMX(VALUES(Project[Project]), MAX(0, INT([Forecast end] - [Promised end])))
+		formatString: #,0
+		displayFolder: 1 Fechas
+
+	/// Proyectos que acabarán después de su fecha prometida.
+	measure 'Projects late' = COUNTROWS(FILTER(VALUES(Project[Project]), [Days late] > 0)) + 0
+		formatString: 0
+		displayFolder: 1 Fechas
+
+	/// Otros proyectos que tienen que acabar algo antes de que este siga.
+	measure 'Waits for' =
+			VAR Here = SELECTEDVALUE(Project[Project])
+			VAR Earlier_ = VALUES(Link[From key])
+			RETURN
+			    CONCATENATEX(CALCULATETABLE(VALUES(Task[Project]), REMOVEFILTERS(), Task[Task key] IN Earlier_, Task[Project] <> Here, Task[Step] > 1), Task[Project], ", ")
+		displayFolder: 1 Fechas
+
+	/// Dinero previsto para las tareas.
+	measure Budget = SUM(Task[Budget])
+		displayFolder: 2 Avance
+
+		formatStringDefinition = [Big money]
+
+	/// Lo que vale el trabajo hecho hasta hoy, a precio de presupuesto.
+	measure 'Work done' = SUMX(Task, Task[Budget] * Task[Done])
+		displayFolder: 2 Avance
+
+		formatStringDefinition = [Big money]
+
+	/// Lo que debería valer hoy el trabajo si todo hubiera ido según el plan.
+	measure 'Work planned' =
+			VAR Now_ = MAX('Report date'[Working day])
+			RETURN
+			    SUMX(Task, Task[Budget] * MIN(1, MAX(0, DIVIDE(Now_ - Task[Plan start day] + 1, Task[Days]))))
+		displayFolder: 2 Avance
+
+		formatStringDefinition = [Big money]
+
+	/// Parte del trabajo que está hecha. Las tareas caras pesan más.
+	measure 'Done %' = DIVIDE([Work done], [Budget])
+		formatString: 0%
+		displayFolder: 2 Avance
+
+	/// Parte del trabajo que debería estar hecha hoy.
+	measure 'Planned %' = DIVIDE([Work planned], [Budget])
+		formatString: 0%
+		displayFolder: 2 Avance
+
+	/// Días laborables que puede retrasarse una tarea antes de que un proyecto pase de su fecha prometida.
+	measure 'Days to spare' =
+			MINX(
+			    VALUES(Task[Task key]),
+			    VAR T = Task[Task key]
+			    RETURN
+			        CALCULATE(
+			            MAX(0, MINX(Chain, Chain[Gap] + LOOKUPVALUE('Calendar'[Working day], 'Calendar'[Date], RELATED(Project[Promised])) - RELATED(Task[Finish day]))),
+			            REMOVEFILTERS(), Chain[Task key] = T
+			        )
+			)
+		formatString: 0
+		displayFolder: 3 Qué hacer primero
+
+	/// Lo que cuesta, en todos los proyectos, que la tarea acabe una semana más tarde de lo previsto.
+	measure 'One more week costs' =
+			MAXX(
+			    VALUES(Task[Task key]),
+			    VAR T = Task[Task key]
+			    RETURN
+			    CALCULATE(
+			        SUMX(
+			            VALUES(Project[Project]),
+			            VAR Due = CALCULATE(MAX(Project[Promised]))
+			            VAR Now_ = [End day]
+			            VAR Then_ = MAX([End day], MAXX(CALCULATETABLE(Chain, Chain[Task key] = T), RELATED(Task[Finish day]) + MAX(0, 5 - Chain[Gap])))
+			            RETURN
+			                (MAX(0, INT(CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = Then_) - Due)) - MAX(0, INT(CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = Now_) - Due))) * CALCULATE(MAX(Project[Late day cost]))
+			        ),
+			        REMOVEFILTERS()
+			    )
+			)
+		formatString: #,0 €;;"–"
+		displayFolder: 3 Qué hacer primero
+
+	/// Proyectos que acabarían más tarde si la tarea tarda una semana más.
+	measure 'It moves' =
+			VAR T = MAX(Task[Task key])
+			RETURN
+			    CALCULATE(CONCATENATEX(FILTER(VALUES(Project[Project]), MAX([End day], MAXX(CALCULATETABLE(Chain, Chain[Task key] = T), RELATED(Task[Finish day]) + MAX(0, 5 - Chain[Gap]))) > [End day]), Project[Project], ", ", CALCULATE(MIN(Project[Order]))), REMOVEFILTERS())
+		displayFolder: 3 Qué hacer primero
+
+	/// El máximo de obras que piden a un equipo el mismo día del mes. Cuenta todos los proyectos.
+	measure 'Places at once' =
+			VAR Now_ = MAX('Report date'[Working day])
+			VAR Jobs = CALCULATETABLE(SELECTCOLUMNS(Task, "@a", Task[Start day], "@b", Task[Finish day]), REMOVEFILTERS(Project), Task[Step] > 1)
+			VAR Days = CALCULATETABLE(VALUES('Calendar'[Working day]), 'Calendar'[Open] = 1, 'Calendar'[Working day] > Now_)
+			RETURN
+			    MAXX(Days, VAR N = 'Calendar'[Working day] RETURN COUNTROWS(FILTER(Jobs, [@a] <= N && [@b] >= N)))
+		formatString: 0
+		displayFolder: 4 Equipos
+
+	/// La tarea elegida en la lista.
+	measure 'Task that slips' = SELECTEDVALUE(Slip[Task key], MINX(FILTER(ALL(Slip), Slip[Step] < 4), Slip[Task key]))
+		formatString: 0
+		displayFolder: 5 ¿Y si?
+
+	/// Días laborables de retraso elegidos: cinco por semana.
+	measure 'Days it slips' = SELECTEDVALUE(Delay[Working days], 10)
+		formatString: 0
+		displayFolder: 5 ¿Y si?
+
+	/// Cuándo acabaría el proyecto si se retrasa la tarea elegida.
+	measure 'New end' =
+			VAR T = [Task that slips]
+			VAR D = [Days it slips]
+			VAR N = MAX([End day], MAXX(CALCULATETABLE(Chain, Chain[Task key] = T), RELATED(Task[Finish day]) + MAX(0, D - Chain[Gap])))
+			RETURN
+			    CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = N)
+		formatString: dd/mm/yyyy
+		displayFolder: 5 ¿Y si?
+
+	/// Días naturales que se mueve el final del proyecto.
+	measure 'Days moved' = INT([New end] - [Forecast end])
+		formatString: 0
+		displayFolder: 5 ¿Y si?
+
+	/// Días naturales después de la fecha prometida si se retrasa la tarea elegida.
+	measure 'New days late' = MAX(0, INT([New end] - [Promised end]))
+		formatString: 0
+		displayFolder: 5 ¿Y si?
+
+	/// Proyectos que acabarían más tarde.
+	measure 'Projects that move' = CALCULATE(COUNTROWS(FILTER(VALUES(Project[Project]), [Days moved] > 0)) + 0, REMOVEFILTERS(Project), REMOVEFILTERS(Task))
+		formatString: 0
+		displayFolder: 5 ¿Y si?
+
+	/// Lo que cuesta el retraso en todos los proyectos.
+	measure 'Cost of slipping' =
+			VAR T = [Task that slips]
+			VAR D = [Days it slips]
+			RETURN
+			    CALCULATE(
+			        SUMX(
+			            VALUES(Project[Project]),
+			            VAR Due = CALCULATE(MAX(Project[Promised]))
+			            VAR Now_ = [End day]
+			            VAR Then_ = MAX([End day], MAXX(CALCULATETABLE(Chain, Chain[Task key] = T), RELATED(Task[Finish day]) + MAX(0, D - Chain[Gap])))
+			            RETURN
+			                (MAX(0, INT(CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = Then_) - Due)) - MAX(0, INT(CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = Now_) - Due))) * CALCULATE(MAX(Project[Late day cost]))
+			        ),
+			        REMOVEFILTERS(Project), REMOVEFILTERS(Task)
+			    )
+		formatString: #,0 €
+		displayFolder: 5 ¿Y si?
+
+	/// Lo que has pagado hasta hoy.
+	measure Spent = SUM(Cost[Amount]) + 0
+		displayFolder: 6 Dinero
+
+		formatStringDefinition = [Big money]
+
+	/// Dinero guardado para imprevistos.
+	measure Reserve = SUM(Project[Reserve])
+		displayFolder: 6 Dinero
+
+		formatStringDefinition = [Small money]
+
+	/// Trabajo que has recibido por cada euro gastado. Por debajo de 1, cuesta más de lo que decía el presupuesto.
+	measure 'Work per euro' = DIVIDE([Work done], [Spent])
+		formatString: 0.00 €
+		displayFolder: 6 Dinero
+
+	/// Trabajo por euro del proyecto donde es más bajo.
+	measure 'Least work per euro' = MINX(VALUES(Project[Project]), [Work per euro])
+		formatString: 0.00 €
+		displayFolder: 6 Dinero
+
+	/// Lo que costará el trabajo que falta, según el plan o con los precios de hasta ahora.
+	measure 'Left to pay' =
+			VAR Same = SELECTEDVALUE(Pace[Pace key], 2) = 2
+			RETURN
+			    -- eric: cada proyecto con su propio precio. Una media escondería el caro
+			    SUMX(VALUES(Project[Project]), ([Budget] - [Work done]) * IF(Same, DIVIDE([Spent], [Work done], 1), 1))
+		displayFolder: 6 Dinero
+
+		formatStringDefinition = [Big money]
+
+	/// Días de retraso por lo que cuesta cada uno.
+	measure 'Late days cost' = SUMX(VALUES(Project[Project]), [Days late] * CALCULATE(MAX(Project[Late day cost])))
+		formatString: #,0 €
+		displayFolder: 6 Dinero
+
+	/// Lo gastado, más lo que falta por pagar, más los días de retraso.
+	measure 'Final cost' = [Spent] + [Left to pay] + [Late days cost]
+		displayFolder: 6 Dinero
+
+		formatStringDefinition = [Big money]
+
+	/// Coste final menos presupuesto. Con más, sale más caro.
+	measure 'Over budget' = [Final cost] - [Budget]
+		displayFolder: 6 Dinero
+
+		formatStringDefinition = "+" & [Small money] & ";-" & [Small money] & ";""–"""
+
+	/// Coste de los riesgos, cada uno por su probabilidad.
+	measure 'Risk cost' = SUMX(Risk, Risk[Chance] * Risk[Cost])
+		formatString: #,0 €
+		displayFolder: 6 Dinero
+
+	/// Reserva menos el sobrecoste y menos los riesgos. Por debajo de cero, no llega.
+	measure 'Reserve left' = SUMX(VALUES(Project[Project]), [Reserve] - MAX(0, [Over budget]) - [Risk cost])
+		displayFolder: 6 Dinero
+
+		formatStringDefinition = [Small money] & ";-" & [Small money]
+
+	/// Probabilidad de que pase.
+	measure 'Risk chance' = MAX(Risk[Chance])
+		formatString: 0%
+		displayFolder: 6 Dinero
+
+	/// Lo que costaría si pasa.
+	measure 'Risk full cost' = SUM(Risk[Cost])
+		formatString: #,0 €
+		displayFolder: 6 Dinero
+
+	/// Trabajo previsto hasta el final de cada mes.
+	measure Plan =
+			VAR N = MAX('Calendar'[Working day])
+			RETURN
+			    IF([Month is shown], SUMX(Task, Task[Budget] * MIN(1, MAX(0, DIVIDE(N - Task[Plan start day] + 1, Task[Days])))))
+		displayFolder: 7 Mes a mes
+
+		formatStringDefinition = [Big money]
+
+	/// Trabajo hecho hasta el final de cada mes, con ritmo constante dentro de cada tarea.
+	measure Work =
+			VAR Now_ = MAX('Report date'[Working day])
+			VAR N = MIN(Now_, MAX('Calendar'[Working day]))
+			RETURN
+			    IF(MIN('Calendar'[Working day]) <= Now_, SUMX(Task, Task[Budget] * Task[Done] * MIN(1, MAX(0, DIVIDE(N - Task[Start day] + 1, IF(Task[Step] = 1, Task[Finish day], Now_) - Task[Start day] + 1)))))
+		displayFolder: 7 Mes a mes
+
+		formatStringDefinition = [Big money]
+
+	/// Dinero pagado hasta el final de cada mes.
+	measure Paid =
+			VAR Last_ = MAX('Calendar'[Date])
+			RETURN
+			    IF(MIN('Calendar'[Date]) <= [Today], CALCULATE([Spent], REMOVEFILTERS('Calendar'), 'Calendar'[Date] <= Last_))
+		displayFolder: 7 Mes a mes
+
+		formatStringDefinition = [Big money]
+
+	/// Dinero que habrás pagado al final de cada mes, según la previsión.
+	measure 'Still to pay' =
+			VAR Now_ = MAX('Report date'[Working day])
+			VAR N = MAX('Calendar'[Working day])
+			VAR Last_ = MAX('Calendar'[Date])
+			VAR Same = SELECTEDVALUE(Pace[Pace key], 2) = 2
+			VAR Paid_ = CALCULATE([Spent], REMOVEFILTERS('Calendar'))
+			RETURN
+			    IF(
+			        [Month is shown] && Last_ >= [Today],
+			        Paid_
+			            + SUMX(
+			                VALUES(Project[Project]),
+			                VAR Price_ = IF(Same, DIVIDE(CALCULATE([Spent], REMOVEFILTERS('Calendar')), [Work done], 1), 1)
+			                RETURN
+			                    Price_ * SUMX(CALCULATETABLE(Task, Task[Step] > 1), VAR A = MAX(Task[Start day], Now_ + 1) RETURN Task[Budget] * (1 - Task[Done]) * MIN(1, MAX(0, DIVIDE(N - A + 1, Task[Finish day] - A + 1))))
+			                        + MIN([Days late], MAX(0, INT(Last_ - [Promised end]))) * CALCULATE(MAX(Project[Late day cost]))
+			            )
+			    )
+		displayFolder: 7 Mes a mes
+
+		formatStringDefinition = [Big money]
+
+	/// El último día de los datos. Está junto al menú de cada página.
+	measure 'Data until' = "Datos hasta " & FORMAT([Today], "d mmm yyyy")
+		displayFolder: 8 Textos
+
+	/// Cuántos proyectos acaban tarde y cuál es el peor.
+	measure Headline =
+			VAR Count_ = COUNTROWS(VALUES(Project[Project]))
+			VAR Late = [Projects late]
+			VAR Days = MAXX(VALUES(Project[Project]), [Days late])
+			VAR Worst = MAXX(TOPN(1, VALUES(Project[Project]), [Days late], DESC, Project[Project], ASC), Project[Project])
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        Count_ = 1 && Late = 0, Worst & " acabará a tiempo",
+			        Count_ = 1, Worst & " acabará " & Days & IF(Days = 1, " día tarde", " días tarde"),
+			        Late = 0, IF(Count_ = 2, "Los 2 proyectos acabarán a tiempo", "Los " & Count_ & " proyectos acabarán a tiempo"),
+			        Late & " de " & Count_ & " proyectos acabarán tarde. El peor, " & Worst & ": " & Days & IF(Days = 1, " día", " días")
+			    )
+		displayFolder: 8 Textos
+
+	/// El equipo que hace falta en más obras de las que puede.
+	measure 'Crew headline' =
+			VAR Months_ = CALCULATETABLE(VALUES('Calendar'[Month]), 'Calendar'[Months ahead] >= 0, 'Calendar'[Months ahead] < 6)
+			VAR Bad = FILTER(ADDCOLUMNS(CROSSJOIN(ALL(Team[Team]), Months_), "@n", [Places at once], "@c", CALCULATE(MAX(Team[Crews]))), [@n] > [@c])
+			VAR First_ = TOPN(1, Bad, [@n] - [@c], DESC, 'Calendar'[Month], ASC, Team[Team], ASC)
+			RETURN
+			    IF(ISEMPTY(Bad), "Todos los equipos llegan a todo", MAXX(First_, Team[Team]) & ": " & MAXX(First_, [@n]) & " obras a la vez en " & FORMAT(MAXX(First_, 'Calendar'[Month]), "mmmm") & ", solo " & MAXX(First_, [@c]) & IF(MAXX(First_, [@c]) = 1, " equipo", " equipos"))
+		displayFolder: 8 Textos
+
+	/// Qué pasa si se retrasa la tarea elegida.
+	measure 'What-if headline' =
+			VAR Name_ = LOOKUPVALUE(Slip[Late task], Slip[Task key], [Task that slips])
+			VAR Weeks = SELECTEDVALUE(Delay[Weeks], 2)
+			VAR Count_ = [Projects that move]
+			VAR Cost_ = [Cost of slipping]
+			RETURN
+			    IF(
+			        Weeks = 0,
+			        "Elige cuántas semanas se retrasa una tarea y mira qué se mueve",
+			        Name_ & ", " & Weeks & IF(Weeks = 1, " semana de retraso. ", " semanas de retraso. ") & IF(Count_ = 0, "Ningún proyecto acaba más tarde", Count_ & IF(Count_ = 1, " proyecto acaba más tarde", " proyectos acaban más tarde")) & IF(Cost_ > 0, " y cuesta " & FORMAT(Cost_, "#,0 €", USERCULTURE()), ", sin coste")
+			    )
+		displayFolder: 8 Textos
+
+	/// Días que puede retrasarse la tarea elegida sin incumplir una fecha.
+	measure 'Spare note' =
+			VAR T = [Task that slips]
+			VAR Days = CALCULATE([Days to spare], REMOVEFILTERS(), Task[Task key] = T)
+			RETURN
+			    IF(Days = 0, "Sin margen: cada día cuenta", Days & IF(Days = 1, " día", " días") & " de margen sin llegar tarde")
+		displayFolder: 8 Textos
+
+	/// El proyecto dibujado en el plan.
+	measure 'Plan title' = [Project shown] & ", tarea a tarea"
+		displayFolder: 8 Textos
+
+	/// Distancia al presupuesto y proyectos sin reserva.
+	measure 'Money headline' =
+			VAR Short_ = FILTER(VALUES(Project[Project]), [Reserve left] < 0)
+			VAR Gap_ = [Over budget]
+			RETURN
+			    IF(ABS(Gap_) < 0.01 * [Budget], "Dentro del presupuesto", FORMAT(ABS(Gap_), [Big money], USERCULTURE()) & IF(Gap_ > 0, " más que el presupuesto", " menos que el presupuesto"))
+			        & IF(ISEMPTY(Short_), ", y queda reserva", ", y sin reserva en " & CONCATENATEX(Short_, Project[Project], IF(COUNTROWS(Short_) = 2, " y ", ", "), [Reserve left]))
+		displayFolder: 8 Textos
+
+	/// Trabajo hecho frente al plan.
+	measure 'Curve title' =
+			VAR Gap_ = [Work planned] - [Work done]
+			RETURN
+			    FORMAT(ABS(Gap_), [Big money], USERCULTURE()) & IF(Gap_ >= 0, " de trabajo por detrás del plan", " de trabajo por delante del plan")
+		displayFolder: 8 Textos
+
+	/// Proyectos que se quedan sin reserva.
+	measure 'Reserve title' =
+			VAR Count_ = COUNTROWS(FILTER(VALUES(Project[Project]), [Reserve left] < 0)) + 0
+			RETURN
+			    IF(Count_ = 0, "Todos caben en su presupuesto y su reserva", Count_ & " de " & COUNTROWS(VALUES(Project[Project])) & IF(Count_ = 1, " proyectos se queda sin reserva", " proyectos se quedan sin reserva"))
+		displayFolder: 8 Textos
+
+	/// Presupuesto y gasto.
+	measure 'Final note' = "Presupuesto " & FORMAT([Budget], [Big money], USERCULTURE()) & ". Ya gastado " & FORMAT([Spent], [Big money], USERCULTURE())
+		displayFolder: 8 Textos
+
+	/// El proyecto donde el dinero rinde menos.
+	measure 'Euro note' =
+			VAR Worst = MAXX(TOPN(1, FILTER(VALUES(Project[Project]), [Spent] > 0), [Work per euro], ASC, Project[Project], ASC), Project[Project])
+			RETURN
+			    "por euro, en " & Worst & ". En total: " & FORMAT([Work per euro], "0.00 €", USERCULTURE())
+		displayFolder: 8 Textos
+
+	/// Días de retraso que explican el coste.
+	measure 'Late note' = [Days late] & IF([Days late] = 1, " día de retraso en ", " días de retraso en ") & [Projects late] & IF([Projects late] = 1, " proyecto", " proyectos")
+		displayFolder: 8 Textos
+
+	/// Reserva al empezar.
+	measure 'Reserve note' = "de " & FORMAT([Reserve], [Big money], USERCULTURE()) & ", tras sobrecostes y riesgos"
+		displayFolder: 8 Textos
+
+	/// Cuenta lo que ha leído el informe y los enlaces que no puede usar.
+	measure 'Data check' =
+			VAR Bad = COUNTROWS(FILTER(ALL(Link), Link[Works] = 0)) + 0
+			RETURN
+			    COUNTROWS(ALL(Task)) & " tareas, " & COUNTROWS(ALL(Project)) & " proyectos y " & COUNTROWS(ALL(Link)) & " enlaces. " & IF(Bad = 0, "Todos funcionan.", Bad & " por revisar: la tarea anterior no está en la lista o empieza más tarde.")
+		displayFolder: 8 Textos
+
+	/// Cómo se escriben los importes grandes: en millones, en miles o enteros, según tu presupuesto. Para otra moneda, cambia el signo aquí y en Small money.
+	measure 'Big money' =
+			VAR Most = CALCULATE([Budget], REMOVEFILTERS())
+			RETURN
+			    SWITCH(TRUE(), Most >= 5000000, "#,0,,.0\M €", Most >= 100000, "#,0,.0\K €", "#,0 €")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Cómo se escriben los importes menores: en miles o enteros.
+	measure 'Small money' = IF(CALCULATE([Budget], REMOVEFILTERS()) >= 5000000, "#,0,.0\K €", "#,0 €")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Día laborable en que acaba la última tarea.
+	measure 'End day' = MAX(Task[Finish day])
+		formatString: 0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// El proyecto dibujado en el plan: el que eliges, o el de la tarea que se retrasa.
+	measure 'Project shown' =
+			VAR T = [Task that slips]
+			RETURN
+			    SELECTEDVALUE(Project[Project], LOOKUPVALUE(Task[Project], Task[Task key], T))
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Deja las tareas del proyecto que se ve.
+	measure 'Task is shown' =
+			VAR Shown = [Project shown]
+			RETURN
+			    CALCULATE(COUNTROWS(Task), KEEPFILTERS(Task[Project] = Shown))
+		formatString: 0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Día laborable de la fecha prometida del proyecto que se ve.
+	measure 'Promised day shown' =
+			VAR Shown = [Project shown]
+			VAR Due = CALCULATE(MAX(Project[Promised]), REMOVEFILTERS(), Project[Project] = Shown)
+			RETURN
+			    LOOKUPVALUE('Calendar'[Working day], 'Calendar'[Date], Due)
+		formatString: 0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Dónde empieza el plan: el primer día del mes de la primera tarea.
+	measure 'First day shown' =
+			VAR Shown = [Project shown]
+			VAR N = CALCULATE(MIN(MIN(Task[Plan start day]), MIN(Task[Start day])), REMOVEFILTERS(), Task[Project] = Shown)
+			VAR Month_ = CALCULATE(MIN('Calendar'[Month]), REMOVEFILTERS(), 'Calendar'[Working day] = N, 'Calendar'[Open] = 1)
+			RETURN
+			    CALCULATE(MIN('Calendar'[Working day]), REMOVEFILTERS(), 'Calendar'[Month] = Month_, 'Calendar'[Open] = 1)
+		formatString: 0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Dónde acaba el plan. Deja sitio para el retraso más largo, así la escala no salta.
+	measure 'Last day shown' =
+			VAR Shown = [Project shown]
+			VAR T = [Task that slips]
+			VAR Most = MAXX(ALL(Delay), Delay[Working days])
+			VAR N = CALCULATE(MAX(MAX(Task[Plan end day]), MAX([End day], MAXX(CALCULATETABLE(Chain, Chain[Task key] = T), RELATED(Task[Finish day]) + MAX(0, Most - Chain[Gap])))), REMOVEFILTERS(), Project[Project] = Shown)
+			VAR Until = MAX(N, [Promised day shown])
+			VAR Month_ = CALCULATE(MIN('Calendar'[Month]), REMOVEFILTERS(), 'Calendar'[Working day] = Until, 'Calendar'[Open] = 1)
+			RETURN
+			    CALCULATE(MAX('Calendar'[Working day]), REMOVEFILTERS(), 'Calendar'[Month] = Month_)
+		formatString: 0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Días naturales que se mueve una tarea del plan.
+	measure 'Task moves' =
+			VAR Shown = [Project shown]
+			VAR T = [Task that slips]
+			VAR D = [Days it slips]
+			VAR Me = CALCULATE(MAX(Task[Task key]), Task[Project] = Shown)
+			VAR F = CALCULATE(MAX(Task[Finish day]), REMOVEFILTERS(), Task[Task key] = Me)
+			VAR Gap_ = CALCULATE(MIN(Chain[Gap]), REMOVEFILTERS(), Chain[Task key] = T, Chain[Moves key] = Me)
+			VAR Moved = IF(ISBLANK(Gap_), 0, MAX(0, D - Gap_))
+			VAR Ends = F + Moved
+			RETURN
+			    IF(Moved > 0, "+" & INT(CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = Ends) - CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = F)) & " días")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Meses entre la primera tarea y la última.
+	measure 'Month is shown' =
+			VAR First_ = CALCULATE(MIN(Task[Plan start]), REMOVEFILTERS('Calendar'))
+			VAR Last_ = CALCULATE(MAX(MAX(Task[Forecast end]), MAX(Task[Plan end])), REMOVEFILTERS('Calendar'))
+			RETURN
+			    MAX('Calendar'[Date]) >= First_ && MIN('Calendar'[Date]) <= Last_
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Naranja si un equipo hace falta en más obras de las que puede.
+	measure 'Crew colour' = IF([Places at once] > MAX(Team[Crews]), "#C8400B", IF([Places at once] > 0, "#DCE7FB", "#FFFFFF"))
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Texto que se lee sobre cada color.
+	measure 'Crew text colour' = IF([Places at once] > MAX(Team[Crews]), "#FFFFFF", "#10224A")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Naranja si la reserva no llega.
+	measure 'Reserve colour' = IF([Reserve left] < 0, "#C8400B", "#10224A")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Un edificio tan alto como la obra hecha, con una marca donde debería estar hoy.
+	measure 'Building tile' =
+			VAR Late = [Days late]
+			VAR Done_ = [Done %]
+			VAR Waits = [Waits for]
+			VAR Kind = COALESCE(LOOKUPVALUE(Building[Building], Building[Building], MAX(Project[Building])), MINX(ALL(Building), Building[Building]))
+			VAR Drawing = FILTER(ALL(Building), Building[Building] = Kind)
+			VAR Lx = MAXX(Drawing, Building[Left x])
+			VAR Ly = MAXX(Drawing, Building[Left y])
+			VAR Fx = MAXX(Drawing, Building[Front x])
+			VAR Fy = MAXX(Drawing, Building[Front y])
+			VAR Rx = MAXX(Drawing, Building[Right x])
+			VAR Ry = MAXX(Drawing, Building[Right y])
+			VAR High = MAXX(Drawing, Building[Height])
+			-- la esquina del fondo cierra la planta
+			VAR Kx = Lx + Rx - Fx
+			VAR Ky = Ly + Ry - Fy
+			VAR Z = ROUND(Done_ * High, 0)
+			VAR P = ROUND(MIN(1, [Planned %]) * High, 0)
+			VAR Works = Done_ < 0.995
+			VAR Top_ = Ky - Z - 104
+			VAR Pillars = CONCATENATEX({(0.06, 0.06), (0.5, 0.06), (0.94, 0.06), (0.06, 0.5), (0.94, 0.5), (0.06, 0.94), (0.5, 0.94), (0.94, 0.94)}, "M" & ROUND(Lx + [Value1] * (Fx - Lx) + [Value2] * (Kx - Lx), 0) & " " & ROUND(Ly + [Value1] * (Fy - Ly) + [Value2] * (Ky - Ly), 0) - Z & "v-28", "")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='425' height='900' viewBox='0 0 425 900'>" & "<defs><clipPath id='c'><path d='M0 " & Ly - Z & "H" & Lx & "L" & Fx & " " & Fy - Z & "L" & Rx & " " & Ry - Z & "H425V699H0Z'/></clipPath></defs>" & IF(Late > 0, "<rect x='62' y='2' width='301' height='54' rx='27' fill='%23FFA06B'/>") & "<text x='212' y='41' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='36' fill='" & IF(Late > 0, "%2310224A", "%23FFFFFF") & "'>" & IF(Late > 0, Late & IF(Late = 1, " día tarde", " días tarde"), IF(Works, "A tiempo", "Terminado")) & "</text><text x='212' y='91' text-anchor='middle' font-family='Segoe UI,Arial' font-size='32' fill='%23FFFFFF'>" & IF(Works, "acaba el ") & FORMAT([Forecast end], "d mmm yyyy") & "</text>" & IF(Waits <> "", "<text x='212' y='126' text-anchor='middle' font-family='Segoe UI,Arial' font-size='31' fill='%23FFD43B'>espera a " & SUBSTITUTE(Waits, "&", "&amp;") & "</text>") & "<g transform='translate(0 120)'><g fill='none' stroke='%23FFFFFF' stroke-opacity='.58' stroke-linecap='round' stroke-linejoin='round'>" & MAXX(Drawing, Building[Plan]) & "</g>" & IF(Works, "<g fill='none' stroke='%23FFD43B'><path d='M" & Kx & " " & Top_ & "V" & Ky & "' stroke-width='9'/><path d='M" & Kx - 46 & " " & Top_ & "h178' stroke-width='7'/><path d='M" & Kx - 40 & " " & Top_ - 2 & "l40 -32l104 32' stroke-width='3'/><path d='M" & Kx & " " & Top_ & "v-34' stroke-width='6'/></g><g fill='none' stroke='%231C4BA8' stroke-dasharray='5 5'><path d='M" & Kx & " " & Top_ & "V" & Ky & "' stroke-width='4'/><path d='M" & Kx - 46 & " " & Top_ & "h178' stroke-width='3'/></g><path d='M" & Kx - 52 & " " & Top_ & "h22v17h-22z' fill='%23DCE4F0'/><path d='M" & Kx + 96 & " " & Top_ + 4 & "v42' stroke='%23FFFFFF' stroke-width='2'/><path d='M" & Kx + 84 & " " & Top_ + 46 & "h24v13h-24z' fill='%23FFA06B'/>") & "<g" & IF(Works, " clip-path='url(%23c)'") & "><image href='" & MAXX(Drawing, Building[Image]) & "' width='425' height='699'/></g>" & IF(Works, "<path d='M" & Lx & " " & Ly - Z & "L" & Fx & " " & Fy - Z & "L" & Rx & " " & Ry - Z & "L" & Kx & " " & Ky - Z & "Z' fill='%23E6EBF3' stroke='%23FFFFFF' stroke-width='3' stroke-linejoin='round'/><path d='" & Pillars & "' stroke='%23AEBBCE' stroke-width='9'/><path d='M" & Lx - 10 & " " & Ly - P - 5 & "L" & Fx & " " & Fy - P & "L" & Rx + 10 & " " & Ry - P - 5 & "' fill='none' stroke='%23FFD43B' stroke-width='6' stroke-dasharray='1 13' stroke-linecap='round'/><path d='M" & Rx + 20 & " " & Ry - P - 10 & "l18 -10v20z' fill='%23FFD43B'/>") & "</g><text x='212' y='851' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='38' fill='%23FFFFFF'>" & SUBSTITUTE(MAX(Project[Project]), "&", "&amp;") & "</text><text x='212' y='891' text-anchor='middle' font-family='Segoe UI,Arial' font-size='32' fill='%23FFFFFF'>" & FORMAT(Done_ * 100, "0", USERCULTURE()) & "%25 hecho, " & FORMAT([Planned %] * 100, "0", USERCULTURE()) & "%25 previsto</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Lo que cuesta una semana más, comparado con las demás tareas.
+	measure 'Cost bar' =
+			VAR Cost_ = [One more week costs]
+			VAR Most = CALCULATE(MAXX(CALCULATETABLE(VALUES(Task[Task key]), Task[Step] IN {2, 3}), [One more week costs]), REMOVEFILTERS())
+			VAR Size = MAX(5, ROUND(DIVIDE(Cost_, Most) * 58, 0))
+			RETURN
+			    IF(NOT ISBLANK(Cost_), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='62' height='26' viewBox='0 0 62 26'>" & "<rect y='7' width='" & Size & "' height='12' rx='6' fill='" & IF(Cost_ > 0, "%23C8400B", "%23B7C2D6") & "'/>" & "</svg>")
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Cuándo acabaría cada proyecto si se retrasa la tarea.
+	measure 'Effect tile' =
+			VAR Moved = [Days moved]
+			VAR Late = [New days late]
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='122' height='76' viewBox='0 0 122 76'>" & "<text x='11' y='23' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='14.5' fill='%2310224A'>" & SUBSTITUTE(MAX(Project[Project]), "&", "&amp;") & "</text>" & IF(Moved > 0, "<rect x='78' y='9' width='36' height='19' rx='9' fill='%23C8400B'/><text x='96' y='23' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%23FFFFFF'>+" & Moved & "</text>") & "<text x='11' y='44' font-family='Segoe UI,Arial' font-size='12.5' fill='%2356627D'>" & FORMAT([New end], "d mmm yyyy") & "</text><text x='11' y='63' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='" & IF(Late > 0, "%23C8400B", "%231B7F5C") & "'>" & IF(Late > 0, Late & IF(Late = 1, " día tarde", " días tarde"), "A tiempo") & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Una tarea del plan, con las líneas que la unen con las demás.
+	measure 'Plan bar' =
+			VAR Shown = [Project shown]
+			VAR First_ = [First day shown]
+			VAR Wide = [Last day shown] - First_ + 1
+			VAR Px = DIVIDE(600, Wide)
+			VAR T = [Task that slips]
+			VAR D = [Days it slips]
+			VAR Me = CALCULATE(MAX(Task[Task key]), Task[Project] = Shown)
+			VAR Moves = CALCULATETABLE(SELECTCOLUMNS(Chain, "@key", Chain[Moves key], "@gap", Chain[Gap]), REMOVEFILTERS(), Chain[Task key] = T)
+			VAR Plan_ =
+			    CALCULATETABLE(
+			        ADDCOLUMNS(
+			            SELECTCOLUMNS(Task, "@k", Task[Task key], "@n", Task[Order], "@s", Task[Start day], "@f", Task[Finish day]),
+			            -- eric: un retraso gasta primero los días libres. Lo que sobra empuja la siguiente tarea
+			            "@m", VAR Key_ = [@k] VAR Gap_ = MINX(FILTER(Moves, [@key] = Key_), [@gap]) RETURN IF(ISBLANK(Gap_), 0, MAX(0, D - Gap_))
+			        ),
+			        REMOVEFILTERS(), Task[Project] = Shown
+			    )
+			VAR Row_ = FILTER(Plan_, [@k] = Me)
+			VAR N = MAXX(Row_, [@n])
+			VAR S = MAXX(Row_, [@s])
+			VAR F = MAXX(Row_, [@f])
+			VAR Moved = MAXX(Row_, [@m])
+			VAR Begin_ = S + IF(Me = T, 0, Moved)
+			VAR Joined =
+			    FILTER(
+			        ADDCOLUMNS(
+			            CALCULATETABLE(SELECTCOLUMNS(Link, "@a", Link[From key], "@b", Link[To key]), REMOVEFILTERS(), Link[Works] = 1),
+			            "@na", VAR A = [@a] RETURN MAXX(FILTER(Plan_, [@k] = A), [@n]),
+			            "@nb", VAR Z = [@b] RETURN MAXX(FILTER(Plan_, [@k] = Z), [@n]),
+			            "@f1", VAR A = [@a] RETURN MAXX(FILTER(Plan_, [@k] = A), [@f] + [@m]),
+			            "@s2", VAR Z = [@b] RETURN MAXX(FILTER(Plan_, [@k] = Z), [@s] + IF([@k] = T, 0, [@m])),
+			            "@both", VAR A = [@a] VAR Z = [@b] RETURN MIN(MAXX(FILTER(Plan_, [@k] = A), [@m]), MAXX(FILTER(Plan_, [@k] = Z), [@m]))
+			        ),
+			        NOT ISBLANK([@na]) && NOT ISBLANK([@nb]) && MIN([@na], [@nb]) <= N && MAX([@na], [@nb]) >= N
+			    )
+			VAR Quiet = CONCATENATEX(FILTER(Joined, [@both] = 0), IF(N = [@na], "M" & ROUND(([@f1] + 1 - First_) * Px, 0) & " 13H" & ROUND(([@s2] - First_) * Px, 0) + 5 & "V" & IF([@nb] > [@na], 34, 0), IF(N = [@nb], "M" & ROUND(([@s2] - First_) * Px, 0) + 5 & IF([@nb] > [@na], " 0V5M", " 34V21M") & ROUND(([@s2] - First_) * Px, 0) + 5 - 3 & IF([@nb] > [@na], " 1l3 4l3 -4", " 25l3 -4l3 4"), "M" & ROUND(([@s2] - First_) * Px, 0) + 5 & " 0V34")), "")
+			VAR Loud = CONCATENATEX(FILTER(Joined, [@both] > 0), IF(N = [@na], "M" & ROUND(([@f1] + 1 - First_) * Px, 0) & " 13H" & ROUND(([@s2] - First_) * Px, 0) + 5 & "V" & IF([@nb] > [@na], 34, 0), IF(N = [@nb], "M" & ROUND(([@s2] - First_) * Px, 0) + 5 & IF([@nb] > [@na], " 0V5M", " 34V21M") & ROUND(([@s2] - First_) * Px, 0) + 5 - 3 & IF([@nb] > [@na], " 1l3 4l3 -4", " 25l3 -4l3 4"), "M" & ROUND(([@s2] - First_) * Px, 0) + 5 & " 0V34")), "")
+			VAR Outside = CALCULATE(CONCATENATEX(CALCULATETABLE(VALUES(Task[Project]), Task[Task key] IN CALCULATETABLE(VALUES(Link[From key]), REMOVEFILTERS(), Link[To key] = Me), Task[Project] <> Shown, Task[Step] > 1), Task[Project], ", "), REMOVEFILTERS())
+			VAR Done_ = CALCULATE(MAX(Task[Done]), REMOVEFILTERS(), Task[Task key] = Me)
+			VAR PlanA = CALCULATE(MAX(Task[Plan start day]), REMOVEFILTERS(), Task[Task key] = Me)
+			VAR PlanB = CALCULATE(MAX(Task[Plan end day]), REMOVEFILTERS(), Task[Task key] = Me)
+			VAR Today_ = MAX('Report date'[Working day])
+			VAR Due = [Promised day shown]
+			VAR Ends = F + Moved
+			VAR X0 = ROUND((S - First_) * Px, 0)
+			VAR X1 = ROUND((F + 1 - First_) * Px, 0)
+			VAR X2 = ROUND((Begin_ - First_) * Px, 0)
+			VAR X3 = ROUND((Ends + 1 - First_) * Px, 0)
+			VAR Size = MAX(4, X1 - X0)
+			VAR Months_ = CALCULATETABLE(ADDCOLUMNS(VALUES('Calendar'[Month]), "@d", CALCULATE(MIN('Calendar'[Working day]), 'Calendar'[Open] = 1)), REMOVEFILTERS(), 'Calendar'[Open] = 1, 'Calendar'[Working day] >= First_, 'Calendar'[Working day] < First_ + Wide)
+			VAR Shift = Moved > 0 && Me <> T
+			VAR Paper = IF(Me = T && D > 0, "%23FDEDE4", "%23FFFFFF")
+			RETURN
+			    IF(NOT ISBLANK(Me), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='34' viewBox='0 0 600 34'>" & "" & IF(Me = T && D > 0, "<rect width='600' height='34' rx='6' fill='" & Paper & "'/>") & "<path d='" & CONCATENATEX(Months_, "M" & ROUND(([@d] - First_) * Px, 0) & " 0V34", "") & "' stroke='%23E1E7F1'/><path d='" & Quiet & "' fill='none' stroke='%238C99B3' stroke-width='1.5'/><path d='" & Loud & "' fill='none' stroke='%23C8400B' stroke-width='1.5'/><path d='M" & ROUND((Today_ + 1 - First_) * Px, 0) & " 0V34' stroke='%231F55D6' stroke-width='1.5' stroke-dasharray='3 3'/><path d='M" & ROUND((Due + 1 - First_) * Px, 0) & " 0V34' stroke='%2310224A' stroke-width='2'/><rect x='" & ROUND((PlanA - First_) * Px, 0) & "' y='24' width='" & MAX(3, ROUND((PlanB + 1 - First_) * Px, 0) - ROUND((PlanA - First_) * Px, 0)) & "' height='4' rx='2' fill='%23B7C2D6'/>" & IF(Shift, "<rect x='" & X0 & "' y='6' width='" & Size & "' height='14' rx='4' fill='%23FFFFFF' stroke='%23B7C2D6' stroke-dasharray='3 3'/><rect x='" & X2 & "' y='6' width='" & MAX(4, X3 - X2) & "' height='14' rx='4' fill='%23F6B596'/>", "<rect x='" & X0 & "' y='6' width='" & Size & "' height='14' rx='4' fill='%23A9C4F7'/><rect x='" & X0 & "' y='6' width='" & ROUND(Size * Done_, 0) & "' height='14' rx='4' fill='%231F55D6'/>" & IF(Moved > 0, "<rect x='" & X1 & "' y='6' width='" & X3 - X1 & "' height='14' rx='4' fill='%23C8400B'/>")) & "<text x='" & IF(X3 > 600 - 52, X2 - 7, X3 + 7) & "' y='17' text-anchor='" & IF(X3 > 600 - 52, "end", "start") & "' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12' stroke='" & Paper & "' stroke-width='4' paint-order='stroke' stroke-linejoin='round' fill='" & IF(Moved > 0, "%23C8400B", "%2310224A") & "'>" & FORMAT(CALCULATE(MIN('Calendar'[Date]), REMOVEFILTERS(), 'Calendar'[Working day] = Ends), "d mmm") & "</text>" & IF(Outside <> "" && Done_ < 1, "<text x='" & X2 - 7 & "' y='17' text-anchor='end' font-family='Segoe UI,Arial' font-size='12' stroke='" & Paper & "' stroke-width='4' paint-order='stroke' stroke-linejoin='round' fill='%2356627D'>espera a " & SUBSTITUTE(Outside, "&", "&amp;") & "</text>") & "</svg>")
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Los meses sobre el plan, con hoy y la fecha prometida.
+	measure 'Months of the plan' =
+			VAR Shown = [Project shown]
+			VAR First_ = [First day shown]
+			VAR Wide = [Last day shown] - First_ + 1
+			VAR Px = DIVIDE(600, Wide)
+			VAR Months_ = CALCULATETABLE(ADDCOLUMNS(VALUES('Calendar'[Month]), "@d", CALCULATE(MIN('Calendar'[Working day]), 'Calendar'[Open] = 1)), REMOVEFILTERS(), 'Calendar'[Open] = 1, 'Calendar'[Working day] >= First_, 'Calendar'[Working day] < First_ + Wide)
+			VAR Many = COUNTROWS(Months_)
+			VAR Every = SWITCH(TRUE(), Many > 60, 12, Many > 26, 3, Many > 17, 2, 1)
+			VAR Names = CONCATENATEX(FILTER(Months_, MOD(MONTH('Calendar'[Month]) - 1, Every) = 0), "<text x='" & ROUND(([@d] - First_) * Px, 0) + 3 & "' y='36' font-family='Segoe UI,Arial' font-size='12' fill='%2356627D'>" & IF(MONTH('Calendar'[Month]) = 1, YEAR('Calendar'[Month]), FORMAT('Calendar'[Month], "mmm")) & "</text>", "")
+			VAR Today_ = MAX('Report date'[Working day])
+			VAR XT = ROUND((Today_ + 1 - First_) * Px, 0)
+			VAR XD = ROUND(([Promised day shown] + 1 - First_) * Px, 0)
+			VAR XP = MAX(54, MIN(XD, 600 - 54))
+			VAR Near = ABS(XP - XT) < 80
+			VAR Left_ = XT <= XP && XP > 100
+			VAR Due = CALCULATE(MAX(Project[Promised]), REMOVEFILTERS(), Project[Project] = Shown)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='42' viewBox='0 0 600 42'>" & "" & Names & "<text x='" & IF(Near, XP + IF(Left_, -58, 58), MAX(18, XT)) & "' y='14' text-anchor='" & IF(Near, IF(Left_, "end", "start"), "middle") & "' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12' fill='%231F55D6'>Hoy</text><text x='" & XP & "' y='14' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12' fill='%2310224A'>Prometido, " & FORMAT(Due, "d mmm") & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Gastado, por pagar y reserva de cada proyecto.
+	measure 'Money bar' =
+			VAR Top_ = CALCULATE(MAXX(VALUES(Project[Project]), MAX([Budget] + [Reserve], [Final cost])), ALLSELECTED(Project))
+			VAR Limit = [Budget] + [Reserve]
+			VAR End_ = [Final cost]
+			VAR XB = ROUND(DIVIDE([Budget], Top_) * 314, 0)
+			VAR XL = ROUND(DIVIDE(Limit, Top_) * 314, 0)
+			VAR XS = ROUND(DIVIDE([Spent], Top_) * 314, 0)
+			VAR XE = ROUND(DIVIDE(MIN(End_, Limit), Top_) * 314, 0)
+			VAR XO = ROUND(DIVIDE(End_, Top_) * 314, 0)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='318' height='40' viewBox='0 0 318 40'>" & "<rect y='5' width='" & XL & "' height='30' rx='7' fill='%23EDF2FB'/><rect x='" & XB & "' y='6' width='" & MAX(1, XL - XB) & "' height='28' rx='6' fill='%23FFFFFF' stroke='%23B7C2D6' stroke-dasharray='3 3'/><rect y='12' width='" & XE & "' height='16' rx='5' fill='%23A9C4F7'/><rect y='12' width='" & XS & "' height='16' rx='5' fill='%231F55D6'/>" & IF(End_ > Limit, "<rect x='" & XL & "' y='12' width='" & MAX(4, XO - XL) & "' height='16' rx='5' fill='%23C8400B'/>") & "<rect x='" & XB - 1 & "' y='1' width='3' height='38' rx='1' fill='%2310224A'/>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Pequeño informe al pasar el puntero por un proyecto.
+	measure 'Tooltip project' =
+			VAR Subject = SUBSTITUTE(SELECTEDVALUE(Project[Project], "Todos los proyectos"), "&", "&amp;")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='192' viewBox='0 0 300 192'>" & "<rect width='300' height='5' fill='%2310224A'/><text x='16' y='36' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%2310224A'>" & Subject & "</text><path d='M16 49H284' stroke='%23E1E7F1'/><text x='16' y='68' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Prometido</text><text x='284' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT([Promised end], "d mmm yyyy") & "</text><path d='M16 76H284' stroke='%23E1E7F1'/><text x='16' y='95' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Previsión</text><text x='284' y='95' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT([Forecast end], "d mmm yyyy") & "</text><path d='M16 103H284' stroke='%23E1E7F1'/><text x='16' y='122' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Hecho, y previsto hoy</text><text x='284' y='122' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT([Done %] * 100, "0", USERCULTURE()) & "%25, " & FORMAT([Planned %] * 100, "0", USERCULTURE()) & "%25" & "</text><path d='M16 130H284' stroke='%23E1E7F1'/><text x='16' y='149' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Coste final</text><text x='284' y='149' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT([Final cost], [Big money], USERCULTURE()) & "</text><path d='M16 157H284' stroke='%23E1E7F1'/><text x='16' y='176' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Presupuesto</text><text x='284' y='176' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT([Budget], [Big money], USERCULTURE()) & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Pequeño informe al pasar el puntero por una tarea.
+	measure 'Tooltip task' =
+			VAR Shown = [Project shown]
+			VAR Me = IF(HASONEVALUE(Task[Task key]), MAX(Task[Task key]), CALCULATE(MAX(Task[Task key]), Task[Project] = Shown))
+			VAR Name_ = LOOKUPVALUE(Task[Task], Task[Task key], Me)
+			VAR Subject = SUBSTITUTE(Name_, "&", "&amp;")
+			VAR Planned = LOOKUPVALUE(Task[Plan end], Task[Task key], Me)
+			VAR Ends = LOOKUPVALUE(Task[Forecast end], Task[Task key], Me)
+			VAR Share = LOOKUPVALUE(Task[Done], Task[Task key], Me)
+			VAR Spare = CALCULATE([Days to spare], REMOVEFILTERS(), Task[Task key] = Me)
+			VAR Cost_ = CALCULATE([One more week costs], REMOVEFILTERS(), Task[Task key] = Me)
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='192' viewBox='0 0 300 192'>" & "<rect width='300' height='5' fill='%2310224A'/><text x='16' y='36' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%2310224A'>" & Subject & "</text><path d='M16 49H284' stroke='%23E1E7F1'/><text x='16' y='68' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Fin según el plan</text><text x='284' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT(Planned, "d mmm yyyy") & "</text><path d='M16 76H284' stroke='%23E1E7F1'/><text x='16' y='95' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Previsión</text><text x='284' y='95' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT(Ends, "d mmm yyyy") & "</text><path d='M16 103H284' stroke='%23E1E7F1'/><text x='16' y='122' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Hecho</text><text x='284' y='122' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & FORMAT(Share * 100, "0", USERCULTURE()) & "%25" & "</text><path d='M16 130H284' stroke='%23E1E7F1'/><text x='16' y='149' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Días de margen</text><text x='284' y='149' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & IF(Share < 1, FORMAT(Spare, "0", USERCULTURE()), "–") & "</text><path d='M16 157H284' stroke='%23E1E7F1'/><text x='16' y='176' font-family='Segoe UI,Arial' font-size='13' fill='%2356627D'>Una semana más cuesta</text><text x='284' y='176' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2310224A'>" & IF(Share < 1, FORMAT(Cost_, "#,0 €", USERCULTURE()), "–") & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Columna vacía. Mantiene visible la tabla.
+	column Note
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Note
+
+	partition 'Key measures' = m
+		mode: import
+		source =
+				let
+					Source = #table(type table [Note = text], {})
+				in
+					Source
+

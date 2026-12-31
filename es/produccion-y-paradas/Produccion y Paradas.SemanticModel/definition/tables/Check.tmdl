@@ -1,0 +1,35 @@
+/// Lo que ha leído el informe y las filas que no puede usar.
+table Check
+	isHidden
+
+	/// 1 paradas, 2 filas de producción, 3 esperas, 4 filas que no sirven, 5 filas con un producto que no está en la lista.
+	column 'Check key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Check key
+
+	/// Cuántas.
+	column Rows
+		dataType: int64
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Rows
+
+	partition Check = m
+		mode: import
+		source =
+				let
+					Machines = List.Buffer(#"Machine list"[Machine]),
+					Reasons = List.Buffer(#"Reason list"[Reason]),
+					Products = List.Buffer(#"Product list"[Product]),
+					Waits = List.Buffer(Table.SelectRows(#"Reason list", each [Kind] = "Espera")[Reason]),
+					Count = (t, f) => Table.RowCount(Table.SelectRows(t, f)),
+					// Una hora vacía también está mal
+					Wrong = (r) => not List.Contains(Machines, r[Machine]) or (r[To] > r[From]) <> true,
+					Source = Table.FromRows({{1, Table.RowCount(#"Stop list")}, {2, Table.RowCount(#"Production list")}, {3, Count(#"Stop list", each List.Contains(Waits, [Reason]))}, {4, Count(#"Stop list", each Wrong(_) or not List.Contains(Reasons, [Reason])) + Count(#"Production list", Wrong)}, {5, Count(#"Production list", each not List.Contains(Products, [Product]))}}, type table [Check key = Int64.Type, Rows = Int64.Type])
+				in
+					Source
+

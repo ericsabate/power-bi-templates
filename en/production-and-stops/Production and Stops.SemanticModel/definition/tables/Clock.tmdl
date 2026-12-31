@@ -1,0 +1,35 @@
+/// The hours of the day, from the start of the first shift.
+table Clock
+
+	/// Hour of the clock.
+	column Hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour
+
+	/// Hour of the clock, as text.
+	column 'Hour name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Hour name
+		sortByColumn: Order
+
+	/// 1 is the first hour of the first shift.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition Clock = m
+		mode: import
+		source =
+				let
+					First = Number.RoundDown(List.Min(#"Shift list"[From])),
+					Source = Table.FromRows(List.Transform({0 .. 23}, (i) => let h = Number.Mod(First + i, 24) in {h, Text.PadStart(Text.From(h), 2, "0"), i + 1}), type table [Hour = Int64.Type, Hour name = text, Order = Int64.Type])
+				in
+					Source
+

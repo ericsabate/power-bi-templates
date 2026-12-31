@@ -1,0 +1,19 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation Author = Eric Sabaté Muga, linkedin.com/in/ericsabate
+
+ref table Hour
+ref table Scenario
+ref table Assumptions
+ref table 'Extra doors'
+ref table Arrivals
+

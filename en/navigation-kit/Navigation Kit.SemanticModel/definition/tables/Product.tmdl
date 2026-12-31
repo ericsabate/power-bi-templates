@@ -1,0 +1,51 @@
+/// Products and their category.
+table Product
+
+	/// Key of the product.
+	column 'Product key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Product key
+
+	/// Product category.
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Category
+
+	/// Name of the product.
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+		isDefaultLabel
+
+	partition Product = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Product key" = Int64.Type, #"Category" = text, #"Product" = text],
+						{
+							{1, "Lighting", "Arc floor lamp"},
+							{2, "Lighting", "Clip desk lamp"},
+							{3, "Lighting", "Paper pendant"},
+							{4, "Kitchen", "Terra dinner set"},
+							{5, "Kitchen", "Olive wood board"},
+							{6, "Kitchen", "Steel kettle"},
+							{7, "Textiles", "Linen throw"},
+							{8, "Textiles", "Wool rug"},
+							{9, "Textiles", "Cotton cushion"},
+							{10, "Outdoor", "Teak bench"},
+							{11, "Outdoor", "Rope chair"},
+							{12, "Outdoor", "Clay planter"},
+							{13, "Decor", "Tile coaster set"},
+							{14, "Decor", "Wall mirror"},
+							{15, "Decor", "Ceramic vase"}
+						}
+					)
+				in
+					Source
+

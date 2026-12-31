@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Navigation Kit"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a82f0e42-818c-5d88-8b68-dd6aa03f2c0c"
+  }
+}

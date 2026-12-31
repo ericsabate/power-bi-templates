@@ -1,0 +1,36 @@
+/// Everything that a late task can move, and the free days on the way. It replaces recursion: DAX has none.
+table Chain
+	isHidden
+
+	/// Task that is late.
+	column 'Task key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Task key
+
+	/// Task that it can move.
+	column 'Moves key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Moves key
+
+	/// Working days of delay that are absorbed on the way.
+	column Gap
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Gap
+
+	partition Chain = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Schedule[Chains], type table [Task key = Int64.Type, Moves key = Int64.Type, Gap = Int64.Type])
+				in
+					Source
+

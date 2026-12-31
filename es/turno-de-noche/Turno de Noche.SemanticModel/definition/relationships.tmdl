@@ -1,0 +1,8 @@
+relationship arrivals_hour
+	fromColumn: Arrivals.'Hour key'
+	toColumn: Hour.'Hour key'
+
+relationship arrivals_scenario
+	fromColumn: Arrivals.Scenario
+	toColumn: Scenario.Scenario
+

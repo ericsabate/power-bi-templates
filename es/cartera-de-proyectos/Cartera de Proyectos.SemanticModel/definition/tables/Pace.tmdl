@@ -1,0 +1,32 @@
+/// Cómo irá lo que falta.
+table Pace
+
+	/// Según el plan, o como hasta ahora.
+	column Pace
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Pace
+		sortByColumn: 'Pace key'
+
+	/// 1 según el plan, 2 como hasta ahora.
+	column 'Pace key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Pace key
+
+	partition Pace = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Pace" = text, #"Pace key" = Int64.Type],
+						{
+							{"Según el plan", 1},
+							{"Como ahora", 2}
+						}
+					)
+				in
+					Source
+

@@ -1,0 +1,290 @@
+/// Trucks due per hour and scenario. Fictional data: replace this query with yours.
+table Arrivals
+
+	/// Made by Eric Sabaté Muga. Nothing depends on this measure: keep it, or delete it.
+	measure 'About this report' =
+			-- Thanks for looking inside. If you make it better, I would love to see it.
+			"Designed by Eric Sabaté Muga, linkedin.com/in/ericsabate"
+		displayFolder: 0 About
+
+	/// Trucks that arrive in the hours shown. Blank unless exactly one scenario is selected, so scenarios are never added together.
+	measure 'Trucks due' = IF(HASONEVALUE(Scenario[Scenario]), SUM(Arrivals[Trucks due (hour)]))
+		formatString: #,0.0
+		displayFolder: 1 Demand
+
+	/// Extra dock doors picked in the slicer. 0 when nothing is picked.
+	measure 'Extra doors chosen' = SELECTEDVALUE('Extra doors'[Extra doors], 0)
+		formatString: 0
+		displayFolder: 2 Decision
+
+	/// Crewed doors plus the extra doors chosen.
+	measure 'Doors open' = CALCULATE(MAX(Assumptions[Value]), REMOVEFILTERS(Assumptions), Assumptions[Assumption] = "Crewed doors") + [Extra doors chosen]
+		formatString: 0
+		displayFolder: 2 Decision
+
+	/// Trucks the open doors can unload in one hour.
+	measure 'Capacity per hour' = [Doors open] * CALCULATE(MAX(Assumptions[Value]), REMOVEFILTERS(Assumptions), Assumptions[Assumption] = "Trucks per door per hour")
+		formatString: #,0.0
+		displayFolder: 2 Decision
+
+	/// Trucks due that fit in the capacity of their own hour.
+	measure 'Trucks on time' = SUMX(Hour, MIN([Trucks due], [Capacity per hour]))
+		formatString: #,0.0
+		displayFolder: 3 Result
+
+	/// Trucks due that do not fit in the capacity of their own hour.
+	measure 'Trucks over capacity' = [Trucks due] - [Trucks on time]
+		formatString: #,0.0
+		displayFolder: 3 Result
+
+	/// Highest hourly load: trucks due divided by capacity. Above 100% a queue starts.
+	measure 'Peak door load' = MAXX(Hour, DIVIDE([Trucks due], [Capacity per hour]))
+		formatString: 0%
+		displayFolder: 3 Result
+
+	/// Trucks still waiting at the end of the last hour shown. The queue carries over from hour to hour and never goes below zero.
+	measure 'Trucks queuing' =
+			VAR HourlyCapacity = [Capacity per hour]
+			VAR LastHour = MAX(Hour[Hour key])
+			-- eric: a queue needs memory, so this is a running total of trucks due minus capacity
+			VAR Running =
+			    ADDCOLUMNS(
+			        FILTER(SELECTCOLUMNS(ALL(Hour), "@Key", Hour[Hour key]), [@Key] <= LastHour),
+			        "@Net",
+			            VAR K = [@Key]
+			            RETURN CALCULATE([Trucks due], REMOVEFILTERS(Hour), Hour[Hour key] <= K) - HourlyCapacity * K
+			    )
+			VAR NetNow = MAXX(FILTER(Running, [@Key] = LastHour), [@Net])
+			-- spare capacity cannot be saved for later: subtract the lowest point so far
+			VAR LowestSoFar = MIN(0, MINX(Running, [@Net]))
+			RETURN
+			    IF(NOT ISBLANK([Trucks due]), ROUND(NetNow - LowestSoFar, 6))
+		formatString: #,0.0
+		displayFolder: 3 Result
+
+	/// Largest number of trucks waiting at the end of any hour.
+	measure 'Longest queue' = MAXX(Hour, [Trucks queuing])
+		formatString: #,0
+		displayFolder: 3 Result
+
+	/// Hours needed to clear the longest queue at full capacity.
+	measure 'Longest wait (h)' = DIVIDE([Longest queue], [Capacity per hour])
+		formatString: 0.0
+		displayFolder: 3 Result
+
+	/// Truck hours spent in the queue multiplied by the waiting cost.
+	measure 'Waiting cost' = SUMX(Hour, [Trucks queuing]) * CALCULATE(MAX(Assumptions[Value]), REMOVEFILTERS(Assumptions), Assumptions[Assumption] = "Waiting cost")
+		formatString: €#,0
+		displayFolder: 4 Money
+
+	/// Cost of the crews for the extra doors.
+	measure 'Extra shift cost' = [Extra doors chosen] * CALCULATE(MAX(Assumptions[Value]), REMOVEFILTERS(Assumptions), Assumptions[Assumption] = "Extra door cost")
+		formatString: €#,0
+		displayFolder: 4 Money
+
+	/// Waiting cost plus extra shift cost.
+	measure 'Total cost' = [Waiting cost] + [Extra shift cost]
+		formatString: €#,0
+		displayFolder: 4 Money
+
+	/// Total cost if nobody acts minus total cost with the extra doors chosen.
+	measure 'Net saving' = CALCULATE([Total cost], 'Extra doors'[Extra doors] = 0) - [Total cost]
+		formatString: €#,0
+		displayFolder: 4 Money
+
+	/// Fewest extra doors that keep the peak load at or under the target. Ignores the slicer.
+	measure 'Smallest fix' =
+			VAR TargetLoad = CALCULATE(MAX(Assumptions[Value]), REMOVEFILTERS(Assumptions), Assumptions[Assumption] = "Target load")
+			VAR Options = ADDCOLUMNS(ALL('Extra doors'[Extra doors]), "@Load", CALCULATE([Peak door load]))
+			RETURN
+			    IF(NOT ISBLANK([Trucks due]), MINX(FILTER(Options, [@Load] <= TargetLoad), 'Extra doors'[Extra doors]))
+		formatString: 0
+		displayFolder: 5 Advice
+
+	/// Extra doors with the lowest total cost, even if some trucks still wait. Ignores the slicer.
+	measure 'Cheapest option' =
+			VAR Options = ADDCOLUMNS(ALL('Extra doors'[Extra doors]), "@Cost", CALCULATE([Total cost]))
+			VAR LowestCost = MINX(Options, [@Cost])
+			RETURN
+			    IF(NOT ISBLANK([Trucks due]), MINX(FILTER(Options, [@Cost] = LowestCost), 'Extra doors'[Extra doors]))
+		formatString: 0
+		displayFolder: 5 Advice
+
+	/// One sentence that compares the choice on screen with the smallest fix.
+	measure Advice =
+			VAR Fix = [Smallest fix]
+			VAR Chosen = [Extra doors chosen]
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK([Trucks due]), "Pick one scenario.",
+			        Fix = 0 && Chosen = 0, "No extra doors needed tonight.",
+			        Chosen < Fix, "Up to " & FORMAT([Longest queue], "0", USERCULTURE()) & " trucks queue. Open " & Fix & " extra doors to clear it.",
+			        Chosen = Fix, "This is the smallest fix: peak load " & FORMAT([Peak door load], "0%", USERCULTURE()) & ".",
+			        "Safe, but " & (Chosen - Fix) & " more than you need."
+			    )
+		displayFolder: 5 Advice
+
+	/// The longest queue if nobody acts, in words.
+	measure 'Queue before' = IF([Extra doors chosen] > 0, FORMAT(CALCULATE([Longest queue], 'Extra doors'[Extra doors] = 0), "0", USERCULTURE()) & " if nobody acts", "")
+		displayFolder: 5 Advice
+
+	/// Orange while trucks wait, green when nobody does.
+	measure 'Queue colour' = IF([Longest queue] >= 0.5, "#FF7A59", "#4FD1A5")
+		displayFolder: 5 Advice
+
+	/// The longest wait if nobody acts, in words.
+	measure 'Wait before' = IF([Extra doors chosen] > 0, FORMAT(CALCULATE([Longest wait (h)], 'Extra doors'[Extra doors] = 0), "0.0", USERCULTURE()) & " h if nobody acts", "")
+		displayFolder: 5 Advice
+
+	/// The peak door load if nobody acts, in words.
+	measure 'Load before' = IF([Extra doors chosen] > 0, FORMAT(CALCULATE([Peak door load], 'Extra doors'[Extra doors] = 0), "0%", USERCULTURE()) & " if nobody acts", "")
+		displayFolder: 5 Advice
+
+	/// What the choice saves or costs against doing nothing, in words.
+	measure 'Cost before' = IF([Extra doors chosen] > 0, IF([Net saving] >= 0, FORMAT([Net saving], "€#,0", USERCULTURE()) & " saved", FORMAT(-[Net saving], "€#,0", USERCULTURE()) & " more"), "")
+		displayFolder: 5 Advice
+
+	/// Compares the cheapest option with doing nothing.
+	measure 'Cost note' =
+			VAR Cheapest = [Cheapest option]
+			VAR Saving = CALCULATE([Total cost], 'Extra doors'[Extra doors] = 0) - CALCULATE([Total cost], 'Extra doors'[Extra doors] = Cheapest)
+			RETURN
+			    SWITCH(TRUE(), ISBLANK([Trucks due]), BLANK(), Cheapest = 0, "Cheapest: no extra doors. The wait costs less than a crew", "Cheapest: " & Cheapest & IF(Cheapest = 1, " extra door", " extra doors") & ", saves " & FORMAT(Saving, "€#,0", USERCULTURE()) & " against doing nothing")
+		displayFolder: 5 Advice
+
+	/// Photo of the scenario with round corners, for the buttons.
+	measure 'Scenario photo' =
+			VAR Photo = MAX(Scenario[Picture])
+			RETURN
+			    IF(NOT ISBLANK(Photo), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='122' viewBox='0 0 220 122'>" & "<defs><clipPath id='c'><rect x='0' y='0' width='220' height='122' rx='14'/></clipPath></defs><image href='" & Photo & "' x='0' y='0' width='220' height='122' preserveAspectRatio='xMidYMid slice' clip-path='url(%23c)'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// The whole night in one image: trucks waiting with your decision, what happens if nobody acts, and every truck that arrives.
+	measure 'Night picture' =
+			VAR Doors = [Capacity per hour]
+			VAR Night =
+			    ADDCOLUMNS(
+			        ALL(Hour[Hour key], Hour[Hour]),
+			        "@due", [Trucks due],
+			        "@q", [Trucks queuing],
+			        "@g", CALCULATE([Trucks queuing], 'Extra doors'[Extra doors] = 0)
+			    )
+			VAR High = MAX(MAXX(Night, [@g]), 6)
+			VAR Placed =
+			    ADDCOLUMNS(
+			        Night,
+			        "@x", 132 + Hour[Hour key] * 138,
+			        "@y", ROUND(182 - DIVIDE([@q], High) * 128, 0),
+			        "@z", ROUND(182 - DIVIDE([@g], High) * 128, 0)
+			    )
+			-- eric: whole numbers only, because 12.5 is written 12,5 in a Spanish or German model and that breaks a drawing.
+			-- Each piece of the curve leaves flat and arrives flat, so it never goes past the real number
+			VAR Curve = CONCATENATEX(Placed, VAR K = Hour[Hour key] VAR Prev = COALESCE(MAXX(FILTER(Placed, Hour[Hour key] = K - 1), [@y]), 182) RETURN "C" & [@x] - 69 & "," & Prev & " " & [@x] - 69 & "," & [@y] & " " & [@x] & "," & [@y], " ", Hour[Hour key])
+			VAR Ghost = CONCATENATEX(Placed, VAR K = Hour[Hour key] VAR Prev = COALESCE(MAXX(FILTER(Placed, Hour[Hour key] = K - 1), [@z]), 182) RETURN "C" & [@x] - 69 & "," & Prev & " " & [@x] - 69 & "," & [@z] & " " & [@x] & "," & [@z], " ", Hour[Hour key])
+			VAR Worst = TOPN(1, Placed, [@q], DESC, Hour[Hour key], ASC)
+			VAR WorstBefore = TOPN(1, Placed, [@g], DESC, Hour[Hour key], ASC)
+			VAR Waiting = MAXX(Worst, [@q])
+			VAR Unaided = MAXX(WorstBefore, [@g])
+			VAR Tone = IF(Waiting >= 0.5, "%23FF7A59", "%234FD1A5")
+			VAR Dots = CONCATENATEX(FILTER(Placed, [@q] >= 0.5), "<circle cx='" & [@x] & "' cy='" & [@y] & "' r='5' fill='" & Tone & "' stroke='%23181A20' stroke-width='3'/><text x='" & [@x] & "' y='" & [@y] - 13 & "' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='" & IF([@q] = Waiting, 24, 15) & "' fill='%23F3F1EC'>" & FORMAT([@q], "0", USERCULTURE()) & "</text>", "", Hour[Hour key])
+			VAR Trucks =
+			    CONCATENATEX(
+			        Placed,
+			        VAR Due = ROUND([@due], 0)
+			        VAR Edge = [@x] - 138 + 11
+			        RETURN
+			            CONCATENATEX(GENERATESERIES(1, Due), "<use href='%23t' x='" & Edge + MOD([Value] - 1, 5) * 24 & "' y='" & 214 + INT(([Value] - 1) / 5) * 16 & "' fill='" & IF([Value] <= Doors, "%238A90A0", "%23FF7A59") & "'/>", "", [Value])
+			                & "<text x='" & Edge + 58 & "' y='300' text-anchor='middle' font-family='Segoe UI,Arial' font-size='15' fill='%23A9ABB5'>" & Hour[Hour] & "</text>",
+			        "",
+			        Hour[Hour key]
+			    )
+			VAR Lines = CONCATENATEX(Placed, "<path d='M" & [@x] & " 40V282' stroke='%232C2F38' stroke-width='1'/>", "", Hour[Hour key])
+			VAR Compare =
+			    IF(
+			        Unaided - Waiting >= 0.5,
+			        "<path d='M132,182 " & Ghost & "' fill='none' stroke='%23F3F1EC' stroke-opacity='.6' stroke-width='2.5' stroke-dasharray='2 8' stroke-linecap='round'/><text x='" & MIN(1040, MAXX(WorstBefore, [@x])) & "' y='" & MAXX(WorstBefore, [@z]) - 14 & "' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='15' fill='%23F3F1EC' fill-opacity='.8'>" & FORMAT(Unaided, "0", USERCULTURE()) & " if nobody acts</text>"
+			    )
+			RETURN
+			    IF(NOT ISBLANK([Trucks due]), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1116' height='306' viewBox='0 0 1116 306'>" & "<defs><g id='t'><rect width='13' height='10' rx='2'/><path d='M14.5 2.5h3.2l2.8 3.2V10h-6z'/></g><linearGradient id='a' x2='0' y2='1'><stop stop-color='" & Tone & "' stop-opacity='.55'/><stop offset='1' stop-color='" & Tone & "' stop-opacity='.03'/></linearGradient></defs>" & Lines & "<text x='0' y='176' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='" & Tone & "'>Waiting</text><text x='0' y='246' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%23F3F1EC'>Arriving</text><path d='M132,182 " & Curve & " V182 H132Z' fill='url(%23a)'/>" & Compare & "<path d='M132,182 " & Curve & "' fill='none' stroke='" & Tone & "' stroke-width='4.5' stroke-linecap='round'/><path d='M132 182H1098' stroke='%234A4F5C' stroke-width='1.5'/>" & Dots & Trucks & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Cost of each number of extra doors, in thousands: the queue and the crews.
+	measure 'Door picture' =
+			VAR Dearest = MAXX(ALL('Extra doors'[Extra doors]), CALCULATE([Total cost]))
+			VAR Queue = [Waiting cost]
+			VAR Crew = [Extra shift cost]
+			VAR Tall = ROUND(DIVIDE(Queue, Dearest) * 128, 0)
+			VAR Low = ROUND(DIVIDE(Crew, Dearest) * 128, 0)
+			VAR Peak = 170 - Tall - Low
+			VAR Best = MAX('Extra doors'[Extra doors]) = [Cheapest option]
+			RETURN
+			    IF(NOT ISBLANK([Trucks due]), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='176' viewBox='0 0 120 176'>" & "<text x='60' y='" & Peak - 9 & "' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='23' fill='" & IF(Best, "%234FD1A5", "%23F3F1EC") & "'>" & FORMAT(DIVIDE(Queue + Crew, 1000), "0.0", USERCULTURE()) & "</text><rect x='26' y='" & Peak & "' width='68' height='" & Tall & "' rx='" & MIN(7, INT(Tall / 2)) & "' fill='%23FF7A59'/><rect x='26' y='" & Peak + Tall + IF(Tall > 0, 3, 0) & "' width='68' height='" & MAX(0, Low - 3) & "' rx='" & MIN(7, INT(Low / 2)) & "' fill='" & IF(Best, "%234FD1A5", "%238A90A0") & "'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Scenario of the row.
+	column Scenario
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Scenario
+
+	/// Hour of the row.
+	column 'Hour key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour key
+
+	/// Trucks that arrive in the hour. Use the measure [Trucks due] instead.
+	column 'Trucks due (hour)'
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		summarizeBy: none
+		sourceColumn: Trucks due
+
+	partition Arrivals = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Scenario" = text, #"Hour key" = Int64.Type, #"Trucks due" = number],
+						{
+							{"Typical day", 1, 5.1},
+							{"Typical day", 2, 4.6},
+							{"Typical day", 3, 4.2},
+							{"Typical day", 4, 5.0},
+							{"Typical day", 5, 5.8},
+							{"Typical day", 6, 6.7},
+							{"Typical day", 7, 4.9},
+							{"Vessel 6 h late", 1, 10.5},
+							{"Vessel 6 h late", 2, 10.5},
+							{"Vessel 6 h late", 3, 10.6},
+							{"Vessel 6 h late", 4, 14.4},
+							{"Vessel 6 h late", 5, 14.6},
+							{"Vessel 6 h late", 6, 15.1},
+							{"Vessel 6 h late", 7, 6.5},
+							{"Wind stop", 1, 2.0},
+							{"Wind stop", 2, 2.4},
+							{"Wind stop", 3, 3.1},
+							{"Wind stop", 4, 6.4},
+							{"Wind stop", 5, 9.8},
+							{"Wind stop", 6, 11.2},
+							{"Wind stop", 7, 8.6},
+							{"Peak season", 1, 8.2},
+							{"Peak season", 2, 8.9},
+							{"Peak season", 3, 9.3},
+							{"Peak season", 4, 9.6},
+							{"Peak season", 5, 9.1},
+							{"Peak season", 6, 8.4},
+							{"Peak season", 7, 7.0}
+						}
+					)
+				in
+					Source
+

@@ -1,0 +1,157 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "whatif",
+  "displayName": "¿Y si?",
+  "displayOption": "FitToPage",
+  "height": 810,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EEF2F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'canvas.svg'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "canvas.svg"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fill'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EEF2F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "plan",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "plan",
+      "target": "effects",
+      "type": "NoFilter"
+    },
+    {
+      "source": "plan",
+      "target": "months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "plan",
+      "target": "slip",
+      "type": "NoFilter"
+    },
+    {
+      "source": "plan",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "plan",
+      "target": "moved",
+      "type": "NoFilter"
+    },
+    {
+      "source": "plan",
+      "target": "costs",
+      "type": "NoFilter"
+    },
+    {
+      "source": "plan",
+      "target": "spare",
+      "type": "NoFilter"
+    },
+    {
+      "source": "effects",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "effects",
+      "target": "slip",
+      "type": "NoFilter"
+    },
+    {
+      "source": "effects",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "effects",
+      "target": "moved",
+      "type": "NoFilter"
+    },
+    {
+      "source": "effects",
+      "target": "costs",
+      "type": "NoFilter"
+    },
+    {
+      "source": "effects",
+      "target": "spare",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Earthquakes"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "933436d5-ae90-58f1-b6de-d04780202603"
+  }
+}

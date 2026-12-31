@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Night Shift What-if"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6786b4a9-fb9f-5504-b3e5-709783e5557b"
+  }
+}

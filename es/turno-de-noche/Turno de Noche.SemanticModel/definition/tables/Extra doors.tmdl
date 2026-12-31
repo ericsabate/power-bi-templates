@@ -1,0 +1,18 @@
+/// La decisión: muelles extra para esta noche. Sin relación con otras tablas a propósito.
+table 'Extra doors'
+
+	/// Número de muelles extra, de 0 a 14.
+	column 'Extra doors'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Extra doors
+
+	partition 'Extra doors' = m
+		mode: import
+		source =
+				let
+					Source = Table.FromList({0..14}, Splitter.SplitByNothing(), type table [#"Extra doors" = Int64.Type])
+				in
+					Source
+

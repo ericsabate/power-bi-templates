@@ -1,0 +1,60 @@
+/// Filas de la cuenta de resultados. Añade una fila para incluir otra cuenta de gasto.
+table Statement
+
+	/// REV, COGS, GP y OP se calculan. Cualquier otra clave debe coincidir con Costs[Account key].
+	column 'Line key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line key
+
+	/// Posición en la cuenta de resultados.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	/// Nombre que aparece en la cuenta de resultados.
+	column Line
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Line
+		sortByColumn: Order
+
+	/// Line para detalle, Total para un subtotal.
+	column Kind
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Kind
+
+	/// Nombre para gráficos con poco espacio.
+	column 'Short name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Short name
+		sortByColumn: Order
+
+	partition Statement = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Line key" = text, #"Order" = Int64.Type, #"Line" = text, #"Kind" = text, #"Short name" = text],
+						{
+							{"REV", 1, "Ventas", "Line", "Ventas"},
+							{"COGS", 2, "Coste de ventas", "Line", "Coste"},
+							{"GP", 3, "Margen bruto", "Total", "Margen"},
+							{"PAY", 4, "Personal", "Line", "Personal"},
+							{"RENT", 5, "Alquiler y energía", "Line", "Alquiler"},
+							{"MKT", 6, "Marketing", "Line", "Mkt."},
+							{"LOG", 7, "Logística", "Line", "Logística"},
+							{"ADM", 8, "Sistemas y admin.", "Line", "Sistemas"},
+							{"OP", 9, "Resultado operativo", "Total", "Resultado"}
+						}
+					)
+				in
+					Source
+

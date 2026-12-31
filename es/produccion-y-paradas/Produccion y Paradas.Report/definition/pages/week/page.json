@@ -1,0 +1,167 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "week",
+  "displayName": "La semana",
+  "displayOption": "FitToPage",
+  "height": 810,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'canvas.svg'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "canvas.svg"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fill'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "steps",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "steps",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "steps",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "steps",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "floor",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "floor",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "floor",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "floor",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "floor",
+      "target": "steps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "floor",
+      "target": "causes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "steps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "floor",
+      "type": "NoFilter"
+    }
+  ]
+}

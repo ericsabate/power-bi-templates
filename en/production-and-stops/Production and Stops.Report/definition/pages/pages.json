@@ -1,0 +1,14 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+  "pageOrder": [
+    "week",
+    "whatif",
+    "oee",
+    "stops",
+    "guide",
+    "tip_hour",
+    "tip_cause",
+    "tip_step"
+  ],
+  "activePageName": "week"
+}

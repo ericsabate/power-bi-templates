@@ -1,0 +1,55 @@
+/// Kilos in the warehouse today: one row per product.
+table Stock
+
+	/// Must match Product[Product key].
+	column 'Product key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Product key
+
+	/// Kilos counted today.
+	column Kilos
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Kilos
+
+	partition Stock = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Product key" = Int64.Type, #"Kilos" = number],
+						{
+							{1, 1792},
+							{2, 1360},
+							{3, 346},
+							{4, 2077},
+							{5, 728},
+							{6, 486},
+							{7, 173},
+							{8, 204},
+							{9, 3744},
+							{10, 3456},
+							{11, 2288},
+							{12, 2256},
+							{13, 1344},
+							{14, 291},
+							{15, 845},
+							{16, 3082},
+							{17, 1800},
+							{18, 528},
+							{19, 384},
+							{20, 4192},
+							{21, 780},
+							{22, 694},
+							{23, 246},
+							{24, 884}
+						}
+					)
+				in
+					Source
+

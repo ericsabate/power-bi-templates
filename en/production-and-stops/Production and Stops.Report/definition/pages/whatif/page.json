@@ -1,0 +1,187 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "whatif",
+  "displayName": "What if",
+  "displayOption": "FitToPage",
+  "height": 810,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'canvas.svg'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "canvas.svg"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fill'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "causes",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "plan",
+      "type": "NoFilter"
+    },
+    {
+      "source": "causes",
+      "target": "plan_title",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cut",
+      "target": "curve",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cut",
+      "target": "causes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cut",
+      "target": "plan",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cut",
+      "target": "plan_title",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cut",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "cut",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "causes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "more",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "money",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "plan",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "plan_title",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "curve",
+      "target": "cut",
+      "type": "NoFilter"
+    }
+  ]
+}

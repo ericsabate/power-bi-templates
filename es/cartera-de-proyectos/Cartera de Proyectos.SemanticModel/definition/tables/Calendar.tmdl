@@ -1,0 +1,71 @@
+/// Días con el número de cada laborable. No cuentan fines de semana ni festivos.
+table Calendar
+	dataCategory: Time
+
+	/// Una fila por día, también los fines de semana.
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Primer día del mes.
+	column Month
+		dataType: dateTime
+		formatString: mmm yy
+		summarizeBy: none
+		sourceColumn: Month
+
+	/// Mes y año, para las tablas.
+	column 'Month name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month name
+		sortByColumn: Month
+
+	/// 1 si es laborable.
+	column Open
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Open
+
+	/// Días laborables seguidos desde la primera tarea.
+	column 'Working day'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Working day
+
+	/// 0 es este mes, 1 el siguiente.
+	column 'Months ahead'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Months ahead
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+					// Desde la primera tarea hasta dos años después de la última
+					First = Date.StartOfMonth(List.Min(List.RemoveNulls(#"Task list"[Plan start] & #"Task list"[Started]))),
+					Last = Date.AddMonths(Date.EndOfMonth(List.Max(#"Task list"[Plan end])), 24),
+					Free = List.Buffer(Holiday[Date]),
+					Dates = List.Buffer(List.Dates(First, Duration.Days(Last - First) + 1, #duration(1, 0, 0, 0))),
+					Open = List.Buffer(List.Transform(Dates, each if Date.DayOfWeek(_, Day.Monday) < 5 and not List.Contains(Free, _) then 1 else 0)),
+					// Días laborables seguidos: 1, 2, 3... Un fin de semana conserva el número del viernes
+					Count = List.Buffer(List.Generate(() => [i = 0, n = Open{0}], each [i] < List.Count(Dates), each [i = [i] + 1, n = [n] + Open{[i] + 1}], each [n])),
+					Tomorrow = Date.AddDays(#"Status date", 1),
+					Ahead = List.Transform(Dates, each (Date.Year(_) - Date.Year(Tomorrow)) * 12 + Date.Month(_) - Date.Month(Tomorrow)),
+					// Los nombres se escriben aquí, así no cambian con el idioma de cada ordenador
+					Names = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"},
+					Name = List.Transform(Dates, each Names{Date.Month(_) - 1} & " " & Text.End(Text.From(Date.Year(_)), 2)),
+					Result = Table.FromColumns({Dates, List.Transform(Dates, Date.StartOfMonth), Name, Open, Count, Ahead}, type table [Date = date, Month = date, Month name = text, Open = Int64.Type, Working day = Int64.Type, Months ahead = Int64.Type])
+				in
+					Result
+

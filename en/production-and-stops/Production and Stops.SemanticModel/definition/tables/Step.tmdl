@@ -1,0 +1,36 @@
+/// The steps of the lines, in order.
+table Step
+
+	/// Name of the step.
+	column Step
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Step
+		sortByColumn: Order
+
+	/// Order in the line.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	/// Drawing of the step: mixer, press, spray, oven, robot, tank, cutter or machine.
+	column Drawing
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Drawing
+
+	partition Step = m
+		mode: import
+		source =
+				let
+					Numbered = Table.Combine(List.Transform(List.Distinct(#"Machine list"[Line]), (l) => Table.AddIndexColumn(Table.Distinct(Table.SelectRows(#"Machine list", each [Line] = l), {"Step"}), "Place", 1))),
+					Grouped = Table.Group(Numbered, {"Step"}, {{"Place", each List.Max([Place])}, {"Drawing", each List.First([Drawing])}}),
+					Sorted = Table.AddIndexColumn(Table.Sort(Grouped, {{"Place", Order.Ascending}}), "Order", 1),
+					Result = Table.TransformColumnTypes(Table.SelectColumns(Sorted, {"Step", "Order", "Drawing"}), {{"Step", type text}, {"Order", Int64.Type}, {"Drawing", type text}})
+				in
+					Result
+

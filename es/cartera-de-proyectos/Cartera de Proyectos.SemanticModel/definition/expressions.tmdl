@@ -1,0 +1,231 @@
+/// El día en que se anotó el avance. Para la fecha de hoy, usa Date.From(DateTime.LocalNow())
+expression 'Status date' = #date(2026, 11, 30) meta [IsParameterQuery=true, Type="Date", IsParameterQueryRequired=true]
+
+	annotation PBI_ResultType = Date
+
+/// Tu lista: una fila por tarea. En After, escribe con comas los números de las tareas que tienen que acabar antes.
+expression 'Task list' =
+		let
+			Source = #table(
+				type table [#"Task key" = Int64.Type, #"Project" = text, #"Task" = text, #"Who" = text, #"Plan start" = date, #"Plan end" = date, #"Started" = date, #"Ended" = date, #"Done" = number, #"Budget" = number, #"After" = text],
+				{
+					{1, "Viviendas", "Diseño", "Arquitectos", #date(2026, 1, 19), #date(2026, 3, 20), #date(2026, 1, 19), #date(2026, 3, 20), 1, 310000, ""},
+					{2, "Viviendas", "Licencia de obras", "Ayuntamiento", #date(2026, 3, 23), #date(2026, 4, 28), #date(2026, 3, 23), #date(2026, 5, 21), 1, 60000, "1"},
+					{3, "Viviendas", "Excavación", "Excavación", #date(2026, 4, 29), #date(2026, 6, 3), #date(2026, 5, 22), #date(2026, 7, 3), 1, 620000, "2"},
+					{4, "Viviendas", "Cimientos", "Estructuras", #date(2026, 6, 4), #date(2026, 7, 16), #date(2026, 7, 6), #date(2026, 8, 24), 1, 940000, "3"},
+					{5, "Viviendas", "Estructura", "Estructuras", #date(2026, 7, 17), #date(2026, 10, 26), #date(2026, 8, 25), null, 0.62, 2350000, "4"},
+					{6, "Viviendas", "Cubierta", "Estructuras", #date(2026, 10, 27), #date(2026, 11, 23), null, null, 0, 540000, "5"},
+					{7, "Viviendas", "Fachada y ventanas", "Fachadas", #date(2026, 10, 27), #date(2026, 12, 30), null, null, 0, 1480000, "5"},
+					{8, "Viviendas", "Tuberías y cables", "Instaladores", #date(2026, 10, 27), #date(2027, 1, 8), null, null, 0, 990000, "5"},
+					{9, "Viviendas", "Ascensor", "Instaladores", #date(2026, 11, 24), #date(2026, 12, 30), null, null, 0, 260000, "6"},
+					{10, "Viviendas", "Cocinas y baños", "Interiores", #date(2027, 1, 11), #date(2027, 3, 12), null, null, 0, 1050000, "7, 8"},
+					{11, "Viviendas", "Jardín", "Excavación", #date(2026, 12, 31), #date(2027, 1, 29), null, null, 0, 150000, "7"},
+					{12, "Viviendas", "Inspección", "Inspectores", #date(2027, 3, 15), #date(2027, 3, 30), null, null, 0, 40000, "9, 10, 11"},
+					{13, "Viviendas", "Entrega", "Arquitectos", #date(2027, 3, 31), #date(2027, 4, 6), null, null, 0, 110000, "12"},
+					{14, "Clínica", "Diseño", "Arquitectos", #date(2026, 2, 2), #date(2026, 3, 27), #date(2026, 2, 2), #date(2026, 3, 27), 1, 260000, ""},
+					{15, "Clínica", "Licencia de obras", "Ayuntamiento", #date(2026, 3, 30), #date(2026, 5, 6), #date(2026, 3, 30), #date(2026, 5, 6), 1, 50000, "14"},
+					{16, "Clínica", "Excavación", "Excavación", #date(2026, 5, 7), #date(2026, 6, 3), #date(2026, 5, 7), #date(2026, 6, 3), 1, 380000, "15"},
+					{17, "Clínica", "Cimientos", "Estructuras", #date(2026, 6, 4), #date(2026, 7, 9), #date(2026, 6, 4), #date(2026, 7, 9), 1, 560000, "16"},
+					{18, "Clínica", "Estructura", "Estructuras", #date(2026, 7, 10), #date(2026, 9, 18), #date(2026, 7, 10), #date(2026, 9, 18), 1, 1210000, "17"},
+					{19, "Clínica", "Cubierta", "Estructuras", #date(2026, 9, 21), #date(2026, 10, 9), #date(2026, 9, 21), #date(2026, 10, 9), 1, 310000, "18"},
+					{20, "Clínica", "Fachada y ventanas", "Fachadas", #date(2026, 9, 21), #date(2026, 11, 16), #date(2026, 9, 21), #date(2026, 11, 12), 1, 790000, "18"},
+					{21, "Clínica", "Tuberías y cables", "Instaladores", #date(2026, 10, 13), #date(2026, 12, 15), #date(2026, 10, 13), null, 0.42, 720000, "19"},
+					{22, "Clínica", "Consultas", "Interiores", #date(2026, 12, 16), #date(2027, 2, 19), null, null, 0, 640000, "20, 21"},
+					{23, "Clínica", "Sala de rayos X", "Instaladores", #date(2026, 12, 16), #date(2027, 1, 29), null, null, 0, 330000, "21"},
+					{24, "Clínica", "Inspección", "Inspectores", #date(2027, 2, 22), #date(2027, 3, 5), null, null, 0, 30000, "22, 23"},
+					{25, "Clínica", "Entrega", "Arquitectos", #date(2027, 3, 8), #date(2027, 3, 12), null, null, 0, 60000, "24"},
+					{26, "Mercado", "Diseño", "Arquitectos", #date(2026, 3, 9), #date(2026, 4, 28), #date(2026, 3, 9), #date(2026, 4, 28), 1, 210000, ""},
+					{27, "Mercado", "Licencia de obras", "Ayuntamiento", #date(2026, 4, 29), #date(2026, 6, 3), #date(2026, 4, 29), #date(2026, 6, 3), 1, 40000, "26"},
+					{28, "Mercado", "Mover los puestos", "Excavación", #date(2026, 6, 4), #date(2026, 6, 25), #date(2026, 6, 4), #date(2026, 6, 25), 1, 120000, "27"},
+					{29, "Mercado", "Cimientos", "Estructuras", #date(2026, 6, 26), #date(2026, 8, 6), #date(2026, 6, 26), #date(2026, 8, 6), 1, 520000, "28"},
+					{30, "Mercado", "Estructura", "Estructuras", #date(2026, 8, 7), #date(2026, 10, 19), #date(2026, 8, 7), #date(2026, 11, 3), 1, 1060000, "29"},
+					{31, "Mercado", "Cubierta", "Estructuras", #date(2026, 10, 20), #date(2026, 12, 7), #date(2026, 11, 4), null, 0.15, 730000, "30"},
+					{32, "Mercado", "Fachada y ventanas", "Fachadas", #date(2026, 10, 20), #date(2026, 11, 23), #date(2026, 11, 4), null, 0.3, 420000, "30"},
+					{33, "Mercado", "Cámaras frías", "Instaladores", #date(2026, 12, 9), #date(2027, 1, 22), null, null, 0, 360000, "31"},
+					{34, "Mercado", "Tuberías y cables", "Instaladores", #date(2026, 12, 9), #date(2027, 1, 29), null, null, 0, 410000, "31"},
+					{35, "Mercado", "Puestos", "Interiores", #date(2027, 2, 1), #date(2027, 3, 12), null, null, 0, 310000, "33, 34"},
+					{36, "Mercado", "Inspección", "Inspectores", #date(2027, 3, 15), #date(2027, 3, 19), null, null, 0, 20000, "32, 35"},
+					{37, "Mercado", "Entrega", "Arquitectos", #date(2027, 3, 22), #date(2027, 3, 30), null, null, 0, 40000, "36"},
+					{38, "Escuela", "Diseño", "Arquitectos", #date(2026, 3, 2), #date(2026, 5, 6), #date(2026, 3, 2), #date(2026, 5, 6), 1, 290000, ""},
+					{39, "Escuela", "Licencia de obras", "Ayuntamiento", #date(2026, 5, 7), #date(2026, 6, 10), #date(2026, 5, 7), #date(2026, 6, 10), 1, 50000, "38"},
+					{40, "Escuela", "Excavación", "Excavación", #date(2026, 6, 11), #date(2026, 7, 16), #date(2026, 6, 11), #date(2026, 7, 16), 1, 430000, "39"},
+					{41, "Escuela", "Cimientos", "Estructuras", #date(2026, 7, 17), #date(2026, 8, 27), #date(2026, 7, 17), #date(2026, 8, 27), 1, 700000, "40"},
+					{42, "Escuela", "Estructura", "Estructuras", #date(2026, 8, 28), #date(2026, 11, 23), #date(2026, 8, 28), null, 0.88, 1580000, "41"},
+					{43, "Escuela", "Cubierta y terraza", "Estructuras", #date(2026, 11, 24), #date(2026, 12, 30), null, null, 0, 450000, "42"},
+					{44, "Escuela", "Fachada y ventanas", "Fachadas", #date(2026, 12, 31), #date(2027, 3, 5), null, null, 0, 930000, "42, 7"},
+					{45, "Escuela", "Tuberías y cables", "Instaladores", #date(2026, 12, 31), #date(2027, 3, 5), null, null, 0, 700000, "43"},
+					{46, "Escuela", "Aulas", "Interiores", #date(2027, 3, 8), #date(2027, 5, 18), null, null, 0, 690000, "44, 45"},
+					{47, "Escuela", "Patio", "Excavación", #date(2027, 3, 8), #date(2027, 4, 13), null, null, 0, 220000, "44"},
+					{48, "Escuela", "Inspección", "Inspectores", #date(2027, 5, 19), #date(2027, 6, 1), null, null, 0, 40000, "46, 47"},
+					{49, "Escuela", "Entrega", "Arquitectos", #date(2027, 6, 2), #date(2027, 6, 8), null, null, 0, 120000, "48"},
+					{50, "Hotel", "Diseño", "Arquitectos", #date(2026, 4, 13), #date(2026, 6, 30), #date(2026, 4, 13), #date(2026, 6, 30), 1, 520000, ""},
+					{51, "Hotel", "Licencia de obras", "Ayuntamiento", #date(2026, 7, 1), #date(2026, 8, 4), #date(2026, 7, 1), #date(2026, 8, 4), 1, 80000, "50"},
+					{52, "Hotel", "Excavación", "Excavación", #date(2026, 8, 5), #date(2026, 9, 16), #date(2026, 8, 5), #date(2026, 9, 16), 1, 870000, "51"},
+					{53, "Hotel", "Cimientos", "Estructuras", #date(2026, 9, 17), #date(2026, 11, 5), #date(2026, 9, 17), null, 0.8, 1240000, "52"},
+					{54, "Hotel", "Estructura", "Estructuras", #date(2026, 11, 6), #date(2027, 3, 3), null, null, 0, 2900000, "53"},
+					{55, "Hotel", "Cubierta", "Estructuras", #date(2027, 3, 4), #date(2027, 4, 2), null, null, 0, 420000, "54"},
+					{56, "Hotel", "Fachada y ventanas", "Fachadas", #date(2027, 3, 8), #date(2027, 5, 25), null, null, 0, 1350000, "54, 44"},
+					{57, "Hotel", "Tuberías y cables", "Instaladores", #date(2027, 3, 4), #date(2027, 5, 28), null, null, 0, 1180000, "54"},
+					{58, "Hotel", "Ascensores", "Instaladores", #date(2027, 4, 5), #date(2027, 5, 7), null, null, 0, 330000, "55"},
+					{59, "Hotel", "Habitaciones", "Interiores", #date(2027, 5, 31), #date(2027, 8, 23), null, null, 0, 1420000, "56, 57"},
+					{60, "Hotel", "Cocina y restaurante", "Interiores", #date(2027, 5, 31), #date(2027, 7, 26), null, null, 0, 560000, "57"},
+					{61, "Hotel", "Inspección", "Inspectores", #date(2027, 8, 24), #date(2027, 9, 6), null, null, 0, 50000, "58, 59, 60"},
+					{62, "Hotel", "Entrega", "Arquitectos", #date(2027, 9, 7), #date(2027, 9, 13), null, null, 0, 130000, "61"},
+					{63, "Biblioteca", "Diseño", "Arquitectos", #date(2026, 1, 12), #date(2026, 3, 6), #date(2026, 1, 12), #date(2026, 3, 6), 1, 190000, ""},
+					{64, "Biblioteca", "Licencia de obras", "Ayuntamiento", #date(2026, 3, 9), #date(2026, 4, 14), #date(2026, 3, 9), #date(2026, 4, 14), 1, 30000, "63"},
+					{65, "Biblioteca", "Excavación", "Excavación", #date(2026, 4, 15), #date(2026, 5, 6), #date(2026, 4, 15), #date(2026, 5, 6), 1, 210000, "64"},
+					{66, "Biblioteca", "Cimientos", "Estructuras", #date(2026, 5, 7), #date(2026, 6, 10), #date(2026, 5, 7), #date(2026, 6, 10), 1, 380000, "65"},
+					{67, "Biblioteca", "Estructura", "Estructuras", #date(2026, 6, 11), #date(2026, 8, 13), #date(2026, 6, 11), #date(2026, 8, 13), 1, 860000, "66"},
+					{68, "Biblioteca", "Cubierta", "Estructuras", #date(2026, 8, 14), #date(2026, 9, 10), #date(2026, 8, 14), #date(2026, 9, 10), 1, 240000, "67"},
+					{69, "Biblioteca", "Fachada y ventanas", "Fachadas", #date(2026, 8, 14), #date(2026, 10, 9), #date(2026, 8, 14), #date(2026, 10, 9), 1, 520000, "67"},
+					{70, "Biblioteca", "Tuberías y cables", "Instaladores", #date(2026, 9, 14), #date(2026, 11, 2), #date(2026, 9, 14), #date(2026, 10, 28), 1, 380000, "68"},
+					{71, "Biblioteca", "Estantes y mesas", "Interiores", #date(2026, 11, 3), #date(2027, 1, 8), #date(2026, 11, 3), null, 0.35, 410000, "69, 70"},
+					{72, "Biblioteca", "Inspección", "Inspectores", #date(2027, 1, 11), #date(2027, 1, 22), null, null, 0, 20000, "71"},
+					{73, "Biblioteca", "Traslado de libros", "Interiores", #date(2027, 1, 25), #date(2027, 2, 12), null, null, 0, 60000, "72"},
+					{74, "Biblioteca", "Entrega", "Arquitectos", #date(2027, 2, 15), #date(2027, 2, 19), null, null, 0, 40000, "73"},
+					{75, "Piscina", "Diseño", "Arquitectos", #date(2025, 11, 24), #date(2026, 1, 16), #date(2025, 11, 24), #date(2026, 1, 16), 1, 140000, ""},
+					{76, "Piscina", "Licencia de obras", "Ayuntamiento", #date(2026, 1, 19), #date(2026, 2, 20), #date(2026, 1, 19), #date(2026, 2, 20), 1, 30000, "75"},
+					{77, "Piscina", "Excavar la piscina", "Excavación", #date(2026, 2, 23), #date(2026, 3, 27), #date(2026, 2, 23), #date(2026, 3, 27), 1, 260000, "76"},
+					{78, "Piscina", "Vaso de la piscina", "Estructuras", #date(2026, 3, 30), #date(2026, 5, 27), #date(2026, 3, 30), #date(2026, 5, 27), 1, 480000, "77"},
+					{79, "Piscina", "Estructura", "Estructuras", #date(2026, 3, 30), #date(2026, 5, 27), #date(2026, 3, 30), #date(2026, 5, 27), 1, 520000, "77"},
+					{80, "Piscina", "Cubierta", "Estructuras", #date(2026, 5, 28), #date(2026, 6, 25), #date(2026, 5, 28), #date(2026, 6, 25), 1, 250000, "79"},
+					{81, "Piscina", "Fachada y ventanas", "Fachadas", #date(2026, 5, 28), #date(2026, 7, 9), #date(2026, 5, 28), #date(2026, 7, 9), 1, 330000, "79"},
+					{82, "Piscina", "Bombas y calefacción", "Instaladores", #date(2026, 6, 26), #date(2026, 8, 27), #date(2026, 6, 26), #date(2026, 8, 27), 1, 410000, "78, 80"},
+					{83, "Piscina", "Vestuarios", "Interiores", #date(2026, 8, 28), #date(2026, 10, 19), #date(2026, 8, 28), #date(2026, 10, 19), 1, 210000, "81, 82"},
+					{84, "Piscina", "Llenar y probar el agua", "Instaladores", #date(2026, 10, 20), #date(2026, 11, 2), #date(2026, 10, 20), #date(2026, 11, 2), 1, 30000, "83"},
+					{85, "Piscina", "Inspección", "Inspectores", #date(2026, 11, 3), #date(2026, 11, 9), #date(2026, 11, 3), null, 0.6, 10000, "84"},
+					{86, "Piscina", "Entrega", "Arquitectos", #date(2026, 11, 10), #date(2026, 11, 16), null, null, 0, 30000, "85"},
+					{87, "Oficinas", "Diseño", "Arquitectos", #date(2026, 8, 31), #date(2026, 11, 17), #date(2026, 8, 31), #date(2026, 11, 17), 1, 430000, ""},
+					{88, "Oficinas", "Licencia de obras", "Ayuntamiento", #date(2026, 11, 18), #date(2026, 12, 31), #date(2026, 11, 18), null, 0.3, 60000, "87"},
+					{89, "Oficinas", "Excavación", "Excavación", #date(2027, 1, 4), #date(2027, 2, 15), null, null, 0, 720000, "88"},
+					{90, "Oficinas", "Cimientos", "Estructuras", #date(2027, 2, 16), #date(2027, 4, 7), null, null, 0, 1050000, "89"},
+					{91, "Oficinas", "Estructura", "Estructuras", #date(2027, 4, 8), #date(2027, 7, 22), null, null, 0, 2350000, "90"},
+					{92, "Oficinas", "Cubierta", "Estructuras", #date(2027, 7, 23), #date(2027, 8, 19), null, null, 0, 380000, "91"},
+					{93, "Oficinas", "Fachada y ventanas", "Fachadas", #date(2027, 7, 23), #date(2027, 9, 30), null, null, 0, 1250000, "91"},
+					{94, "Oficinas", "Tuberías y cables", "Instaladores", #date(2027, 7, 23), #date(2027, 10, 7), null, null, 0, 980000, "91"},
+					{95, "Oficinas", "Ascensores", "Instaladores", #date(2027, 8, 20), #date(2027, 9, 23), null, null, 0, 290000, "92"},
+					{96, "Oficinas", "Plantas de oficinas", "Interiores", #date(2027, 10, 8), #date(2027, 12, 15), null, null, 0, 720000, "93, 94"},
+					{97, "Oficinas", "Inspección", "Inspectores", #date(2027, 12, 16), #date(2027, 12, 29), null, null, 0, 40000, "95, 96"},
+					{98, "Oficinas", "Entrega", "Arquitectos", #date(2027, 12, 30), #date(2028, 1, 5), null, null, 0, 130000, "97"}
+				}
+			)
+		in
+			Source
+
+	annotation PBI_ResultType = Table
+
+/// Días en que no se trabaja. Cámbialos por los de tu ciudad.
+expression 'Holiday' =
+		let
+			Source = #table(
+				type table [#"Date" = date, #"Holiday" = text],
+				{
+					{#date(2025, 12, 8), "Inmaculada Concepción"},
+					{#date(2025, 12, 25), "Navidad"},
+					{#date(2025, 12, 26), "San Esteban"},
+					{#date(2026, 1, 1), "Año Nuevo"},
+					{#date(2026, 1, 6), "Reyes"},
+					{#date(2026, 4, 3), "Viernes Santo"},
+					{#date(2026, 4, 6), "Lunes de Pascua"},
+					{#date(2026, 5, 1), "Día del Trabajo"},
+					{#date(2026, 6, 24), "San Juan"},
+					{#date(2026, 9, 11), "Diada de Cataluña"},
+					{#date(2026, 10, 12), "Fiesta Nacional de España"},
+					{#date(2026, 12, 8), "Inmaculada Concepción"},
+					{#date(2026, 12, 25), "Navidad"},
+					{#date(2027, 1, 1), "Año Nuevo"},
+					{#date(2027, 1, 6), "Reyes"},
+					{#date(2027, 3, 26), "Viernes Santo"},
+					{#date(2027, 3, 29), "Lunes de Pascua"},
+					{#date(2027, 6, 24), "San Juan"},
+					{#date(2027, 10, 12), "Fiesta Nacional de España"},
+					{#date(2027, 11, 1), "Todos los Santos"},
+					{#date(2027, 12, 6), "Día de la Constitución"},
+					{#date(2027, 12, 8), "Inmaculada Concepción"},
+					{#date(2028, 1, 6), "Reyes"},
+					{#date(2028, 4, 14), "Viernes Santo"},
+					{#date(2028, 4, 17), "Lunes de Pascua"},
+					{#date(2028, 5, 1), "Día del Trabajo"},
+					{#date(2028, 8, 15), "Asunción"},
+					{#date(2028, 9, 11), "Diada de Cataluña"},
+					{#date(2028, 10, 12), "Fiesta Nacional de España"},
+					{#date(2028, 11, 1), "Todos los Santos"},
+					{#date(2028, 12, 6), "Día de la Constitución"},
+					{#date(2028, 12, 8), "Inmaculada Concepción"},
+					{#date(2028, 12, 25), "Navidad"},
+					{#date(2028, 12, 26), "San Esteban"},
+					{#date(2029, 1, 1), "Año Nuevo"},
+					{#date(2029, 3, 30), "Viernes Santo"},
+					{#date(2029, 4, 2), "Lunes de Pascua"},
+					{#date(2029, 5, 1), "Día del Trabajo"},
+					{#date(2029, 8, 15), "Asunción"},
+					{#date(2029, 9, 11), "Diada de Cataluña"},
+					{#date(2029, 10, 12), "Fiesta Nacional de España"},
+					{#date(2029, 11, 1), "Todos los Santos"},
+					{#date(2029, 12, 6), "Día de la Constitución"},
+					{#date(2029, 12, 25), "Navidad"},
+					{#date(2029, 12, 26), "San Esteban"},
+					{#date(2030, 1, 1), "Año Nuevo"}
+				}
+			)
+		in
+			Source
+
+	annotation PBI_ResultType = Table
+
+/// Calcula cuándo acaba cada tarea y qué mueve un retraso. No hace falta tocarla.
+expression 'Schedule' =
+		let
+			// El número de día laborable de una fecha. Si empieza en un día libre, pasa al siguiente día abierto
+			First = List.First(Calendar[Date]),
+			Numbers = List.Buffer(Calendar[Working day]),
+			OpenToday = List.Buffer(Calendar[Open]),
+			OpenDates = List.Buffer(Table.SelectRows(Calendar, each [Open] = 1)[Date]),
+			DayOf = (d as date) => Numbers{Duration.Days(d - First)},
+			StartOf = (d as date) => DayOf(d) + 1 - OpenToday{Duration.Days(d - First)},
+			Today = DayOf(#"Status date"),
+			// 1. El plan en días laborables y las tareas que van antes de cada una
+			Planned = Table.FromRecords(Table.TransformRows(#"Task list", (t) =>
+				let
+					From = StartOf(t[Plan start]),
+					To = List.Max({From, DayOf(t[Plan end])}),
+					RealEnd = if t[Ended] = null and t[Done] = 1 then List.Min({t[Plan end], #"Status date"}) else t[Ended],
+					RealStart = if t[Started] = null and (RealEnd <> null or t[Done] > 0) then List.Min({t[Plan start], #"Status date"}) else t[Started]
+				in
+					Record.RemoveFields(t, {"After"}) & [Started = RealStart, Ended = RealEnd, Plan start day = From, Plan end day = To, Days = To - From + 1, Before = List.Transform(List.Select(List.Transform(Text.Split(Text.Replace(Text.From(t[After] ?? ""), ";", ","), ","), Text.Trim), each _ <> ""), Number.From)])),
+			Sorted = Table.AddIndexColumn(Table.Sort(Planned, {{"Plan start day", Order.Ascending}, {"Plan end day", Order.Ascending}, {"Task key", Order.Ascending}}), "Turn"),
+			Rows = List.Buffer(Table.ToRecords(Sorted)),
+			// 2. La previsión. Una tarea acabada conserva sus fechas reales. Una en marcha acaba cuando pasan los días que le faltan. Las demás esperan a las anteriores
+			Dated = List.Accumulate(Rows, [], (done, t) =>
+				let
+					Before = List.RemoveNulls(List.Transform(t[Before], (k) => Record.FieldOrDefault(done, Text.From(k), null))),
+					Waits = List.Transform(Before, (b) => b[Finish day] + 1 + List.Min({0, t[Plan start day] - b[Plan end day] - 1})),
+					From = if t[Started] <> null then StartOf(t[Started]) else List.Max({t[Plan start day], Today + 1} & Waits),
+					To = if t[Ended] <> null then DayOf(t[Ended]) else if t[Started] <> null then Today + Number.RoundUp(Number.Round(t[Days] * (1 - t[Done]), 6)) else From + t[Days] - 1,
+					Step = if t[Ended] <> null then 1 else if t[Started] <> null then 2 else if List.AllTrue(List.Transform(Before, (b) => b[Ended] <> null)) then 3 else 4
+				in
+					Record.AddField(done, Text.From(t[Task key]), t & [Start day = From, Finish day = To, Step = Step, Forecast end = OpenDates{List.Max({To, 1}) - 1}])),
+			Tasks = List.Buffer(Record.FieldValues(Dated)),
+			// 3. Los días libres entre una tarea y la siguiente. Una tarea que ya ha empezado no se puede empujar
+			Links = List.Buffer(List.Combine(List.Transform(Tasks, (t) => List.Transform(t[Before], (k) =>
+				let
+					b = Record.FieldOrDefault(Dated, Text.From(k), null),
+					Good = b <> null and b[Turn] < t[Turn],
+					Free = if Good and t[Started] = null then List.Max({0, t[Start day] - b[Finish day] - 1 - List.Min({0, t[Plan start day] - b[Plan end day] - 1})}) else null
+				in
+					[From key = k, To key = t[Task key], Works = if Good then 1 else 0, Gap = Free])))),
+			Pushes = List.Buffer(List.Select(Links, each [Gap] <> null)),
+			// 4. Todo lo que puede mover una tarea que se retrasa y los días libres por el camino más corto. De la última tarea a la primera, así cada una suma los caminos de la siguiente
+			Ways = List.Accumulate(List.Reverse(List.Select(Rows, each [Ended] = null)), [], (done, t) =>
+				let
+					Next = List.Select(Pushes, (l) => l[From key] = t[Task key]),
+					Further = List.Combine(List.Transform(Next, (l) => List.Transform(Record.Field(done, Text.From(l[To key])), (m) => {m{0}, m{1} + l[Gap]}))),
+					Best = Table.Group(Table.FromRows({{t[Task key], 0}} & Further, {"Moves key", "Gap"}), {"Moves key"}, {{"Gap", each List.Min([Gap])}})
+				in
+					Record.AddField(done, Text.From(t[Task key]), List.Buffer(Table.ToRows(Best)))),
+			Chains = List.Combine(List.Transform(Record.FieldNames(Ways), (k) => List.Transform(Record.Field(Ways, k), (m) => {Number.From(k), m{0}, m{1}})))
+		in
+			[Tasks = Tasks, Links = Links, Chains = Chains]
+
+	annotation PBI_ResultType = Table
+

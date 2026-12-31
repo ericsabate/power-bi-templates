@@ -1,0 +1,28 @@
+relationship sales_date
+	fromColumn: Sales.Date
+	toColumn: Date.Date
+
+relationship sales_region
+	fromColumn: Sales.'Region key'
+	toColumn: Region.'Region key'
+
+relationship sales_channel
+	fromColumn: Sales.'Channel key'
+	toColumn: Channel.'Channel key'
+
+relationship sales_product
+	fromColumn: Sales.'Product key'
+	toColumn: Product.'Product key'
+
+relationship costs_date
+	fromColumn: Costs.Date
+	toColumn: Date.Date
+
+relationship costs_region
+	fromColumn: Costs.'Region key'
+	toColumn: Region.'Region key'
+
+relationship costs_channel
+	fromColumn: Costs.'Channel key'
+	toColumn: Channel.'Channel key'
+

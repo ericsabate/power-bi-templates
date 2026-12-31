@@ -1,0 +1,46 @@
+/// Who does the work, and in how many places they can be at once.
+table Team
+
+	/// Name of the team. The same as in the task list.
+	column Team
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Team
+		sortByColumn: Order
+
+	/// Display order.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	/// Places where the team can work on the same day.
+	column Crews
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Crews
+
+	partition Team = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Team" = text, #"Order" = Int64.Type, #"Crews" = Int64.Type],
+						{
+							{"Architects", 1, 2},
+							{"City council", 2, 2},
+							{"Groundworks", 3, 2},
+							{"Structure crew", 4, 4},
+							{"Facade crew", 5, 1},
+							{"Installers", 6, 4},
+							{"Interior crew", 7, 2},
+							{"Inspectors", 8, 2}
+						}
+					)
+				in
+					Source
+

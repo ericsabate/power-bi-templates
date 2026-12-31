@@ -1,0 +1,113 @@
+/// What you have paid. Fictional data: replace this query with yours.
+table Cost
+
+	/// Day of the payment.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Project that pays.
+	column Project
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Project
+
+	/// Euros paid.
+	column Amount
+		dataType: double
+		isHidden
+		formatString: €#,0
+		summarizeBy: none
+		sourceColumn: Amount
+
+	partition Cost = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Date" = date, #"Project" = text, #"Amount" = number],
+						{
+							{#date(2026, 1, 31), "Homes", 73500},
+							{#date(2026, 2, 28), "Homes", 150200},
+							{#date(2026, 3, 31), "Homes", 124000},
+							{#date(2026, 4, 30), "Homes", 30000},
+							{#date(2026, 5, 31), "Homes", 145500},
+							{#date(2026, 6, 30), "Homes", 457400},
+							{#date(2026, 7, 31), "Homes", 608200},
+							{#date(2026, 8, 31), "Homes", 582600},
+							{#date(2026, 9, 30), "Homes", 492500},
+							{#date(2026, 10, 31), "Homes", 487300},
+							{#date(2026, 11, 30), "Homes", 484800},
+							{#date(2026, 2, 28), "Clinic", 133800},
+							{#date(2026, 3, 31), "Clinic", 129600},
+							{#date(2026, 4, 30), "Clinic", 40100},
+							{#date(2026, 5, 31), "Clinic", 318800},
+							{#date(2026, 6, 30), "Clinic", 487400},
+							{#date(2026, 7, 31), "Clinic", 520400},
+							{#date(2026, 8, 31), "Clinic", 532900},
+							{#date(2026, 9, 30), "Clinic", 619400},
+							{#date(2026, 10, 31), "Clinic", 725100},
+							{#date(2026, 11, 30), "Clinic", 364900},
+							{#date(2026, 3, 31), "Market", 98800},
+							{#date(2026, 4, 30), "Market", 113500},
+							{#date(2026, 5, 31), "Market", 29500},
+							{#date(2026, 6, 30), "Market", 164100},
+							{#date(2026, 7, 31), "Market", 410200},
+							{#date(2026, 8, 31), "Market", 357800},
+							{#date(2026, 9, 30), "Market", 340100},
+							{#date(2026, 10, 31), "Market", 378500},
+							{#date(2026, 11, 30), "Market", 279000},
+							{#date(2026, 3, 31), "School", 135200},
+							{#date(2026, 4, 30), "School", 127700},
+							{#date(2026, 5, 31), "School", 51000},
+							{#date(2026, 6, 30), "School", 234200},
+							{#date(2026, 7, 31), "School", 469800},
+							{#date(2026, 8, 31), "School", 466500},
+							{#date(2026, 9, 30), "School", 459800},
+							{#date(2026, 10, 31), "School", 425000},
+							{#date(2026, 11, 30), "School", 431500},
+							{#date(2026, 4, 30), "Hotel", 145600},
+							{#date(2026, 5, 31), "Hotel", 198000},
+							{#date(2026, 6, 30), "Hotel", 208400},
+							{#date(2026, 7, 31), "Hotel", 78900},
+							{#date(2026, 8, 31), "Hotel", 589200},
+							{#date(2026, 9, 30), "Hotel", 532900},
+							{#date(2026, 10, 31), "Hotel", 400700},
+							{#date(2026, 11, 30), "Hotel", 436200},
+							{#date(2026, 1, 31), "Library", 71500},
+							{#date(2026, 2, 28), "Library", 95400},
+							{#date(2026, 3, 31), "Library", 42800},
+							{#date(2026, 4, 30), "Library", 165800},
+							{#date(2026, 5, 31), "Library", 280700},
+							{#date(2026, 6, 30), "Library", 359600},
+							{#date(2026, 7, 31), "Library", 426300},
+							{#date(2026, 8, 31), "Library", 427600},
+							{#date(2026, 9, 30), "Library", 481400},
+							{#date(2026, 10, 31), "Library", 295900},
+							{#date(2026, 11, 30), "Library", 136500},
+							{#date(2025, 11, 30), "Pool", 20500},
+							{#date(2025, 12, 31), "Pool", 79200},
+							{#date(2026, 1, 31), "Pool", 48600},
+							{#date(2026, 2, 28), "Pool", 72000},
+							{#date(2026, 3, 31), "Pool", 253300},
+							{#date(2026, 4, 30), "Pool", 496100},
+							{#date(2026, 5, 31), "Pool", 475600},
+							{#date(2026, 6, 30), "Pool", 474300},
+							{#date(2026, 7, 31), "Pool", 279900},
+							{#date(2026, 8, 31), "Pool", 189200},
+							{#date(2026, 9, 30), "Pool", 118800},
+							{#date(2026, 10, 31), "Pool", 98600},
+							{#date(2026, 11, 30), "Pool", 8600},
+							{#date(2026, 8, 31), "Offices", 8000},
+							{#date(2026, 9, 30), "Offices", 155100},
+							{#date(2026, 10, 31), "Offices", 159800},
+							{#date(2026, 11, 30), "Offices", 109700}
+						}
+					)
+				in
+					Source
+

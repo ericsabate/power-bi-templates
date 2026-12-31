@@ -1,0 +1,103 @@
+/// One row for each machine and hour: minutes and pieces.
+table Production
+
+	/// Line of the machine.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Step of the line.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Name of the machine.
+	column Machine
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Machine
+
+	/// Day of the shift. A night belongs to the day on which it starts.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Hour of the clock.
+	column Hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour
+
+	/// Shift of the hour.
+	column Shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Shift
+
+	/// Minutes the machine should work.
+	column Open
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Open
+
+	/// Minutes without stops.
+	column Running
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Running
+
+	/// Minutes that its pieces need at full speed.
+	column Ideal
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Ideal
+
+	/// The same, only for good pieces.
+	column 'Good minutes'
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Good minutes
+
+	/// Pieces made.
+	column Made
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Made
+
+	/// Good pieces.
+	column Good
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Good
+
+	partition Production = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Production], type table [Line = text, Step = text, Machine = text, Date = date, Hour = Int64.Type, Shift = text, Open = number, Running = number, Ideal = number, Good minutes = number, Made = number, Good = number])
+				in
+					Source
+

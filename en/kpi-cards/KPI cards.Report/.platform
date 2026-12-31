@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "KPI cards"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3d098847-fc8b-5331-88b9-bb96201898a4"
+  }
+}

@@ -1,0 +1,32 @@
+/// How the rest of the work will go.
+table Pace
+
+	/// As planned, or as until now.
+	column Pace
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Pace
+		sortByColumn: 'Pace key'
+
+	/// 1 as planned, 2 as until now.
+	column 'Pace key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Pace key
+
+	partition Pace = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Pace" = text, #"Pace key" = Int64.Type],
+						{
+							{"As planned", 1},
+							{"As until now", 2}
+						}
+					)
+				in
+					Source
+

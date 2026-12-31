@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Stock y Pedidos"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a4f4f7db-763a-58f5-a2b8-0230eff18d8c"
+  }
+}

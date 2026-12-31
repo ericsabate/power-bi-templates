@@ -1,0 +1,142 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "overview",
+  "displayName": "Resumen",
+  "displayOption": "FitToPage",
+  "height": 810,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EDF2EF'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'canvas.svg'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "canvas.svg"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fill'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EDF2EF'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "timeview",
+      "target": "monthly",
+      "type": "NoFilter"
+    },
+    {
+      "source": "nav_f2",
+      "target": "monthly",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "hero",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "kpi1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "kpi2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "kpi3",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "bridge",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "channels",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly",
+      "target": "nav_status",
+      "type": "NoFilter"
+    }
+  ]
+}

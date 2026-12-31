@@ -1,0 +1,84 @@
+/// Tus paradas, una a una, sin las esperas.
+table Stop
+
+	/// Línea de la máquina.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Paso de la línea.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Nombre de la máquina.
+	column Machine
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Machine
+
+	/// Por qué se perdió.
+	column Reason
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Reason
+
+	/// Día del turno en que empezó.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Turno en que empezó.
+	column Shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Shift
+
+	/// Cuándo empezó.
+	column Started
+		dataType: dateTime
+		formatString: dd/mm hh:nn
+		summarizeBy: none
+		sourceColumn: Started
+
+	/// Minutos que duró, con las horas cerradas.
+	column Minutes
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Minutes
+
+	/// Lo que apuntaste.
+	column Note
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Note
+
+	partition Stop = m
+		mode: import
+		source =
+				let
+					Waits = List.Buffer(Table.SelectRows(#"Reason list", each [Kind] = "Espera" or [Kind] = "No cuenta")[Reason]),
+					Known = List.Buffer(#"Reason list"[Reason]),
+					Low = Factory[Low],
+					Minute = Factory[Minute],
+					DayOf = Factory[DayOf],
+					ShiftOf = Factory[ShiftOf],
+					Joined = Table.ExpandTableColumn(Table.NestedJoin(#"Stop list", {"Machine"}, #"Machine list", {"Machine"}, "Place", JoinKind.Inner), "Place", {"Line", "Step"}),
+					Chosen = Table.SelectRows(Joined, each List.Contains(Known, [Reason]) and not List.Contains(Waits, [Reason]) and [To] > [From] and Minute([From]) >= Low * 60),
+					Rows = Table.TransformRows(Chosen, (r) => let h = Number.RoundDown(Minute(r[From]) / 60) in {r[Line], r[Step], r[Machine], r[Reason], DayOf(h), ShiftOf(h), r[From], Duration.TotalMinutes(r[To] - r[From]), r[Note]}),
+					Result = Table.FromRows(Rows, type table [Line = text, Step = text, Machine = text, Reason = text, Date = date, Shift = text, Started = datetime, Minutes = number, Note = text])
+				in
+					Result
+

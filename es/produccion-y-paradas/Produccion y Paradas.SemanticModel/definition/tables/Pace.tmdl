@@ -1,0 +1,96 @@
+/// Una fila por línea y hora: el paso que marcó el ritmo y cómo le fue.
+table Pace
+
+	/// Línea de la máquina.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Paso que marcó el ritmo.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Día del turno. Una noche es del día en que empieza.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Hora del reloj.
+	column Hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour
+
+	/// Turno de la hora.
+	column Shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Shift
+
+	/// Minutos que debía trabajar la línea.
+	column Open
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Open
+
+	/// Minutos sin paradas, en el paso que marcó el ritmo.
+	column Running
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Running
+
+	/// Minutos que piden sus piezas a toda velocidad.
+	column Ideal
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Ideal
+
+	/// Lo mismo, solo de las piezas buenas.
+	column Perfect
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Perfect
+
+	/// Minutos parados, sin las esperas.
+	column Stopped
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Stopped
+
+	/// Piezas buenas que salen del último paso.
+	column Finished
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Finished
+
+	partition Pace = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Pace], type table [Line = text, Step = text, Date = date, Hour = Int64.Type, Shift = text, Open = number, Running = number, Ideal = number, Perfect = number, Stopped = number, Finished = number])
+				in
+					Source
+

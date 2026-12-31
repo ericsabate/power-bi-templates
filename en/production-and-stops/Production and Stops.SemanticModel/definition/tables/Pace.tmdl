@@ -1,0 +1,96 @@
+/// One row for each line and hour: the step that set the pace and how its hour went.
+table Pace
+
+	/// Line of the machine.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Step that set the pace.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Day of the shift. A night belongs to the day on which it starts.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Hour of the clock.
+	column Hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour
+
+	/// Shift of the hour.
+	column Shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Shift
+
+	/// Minutes the line should work.
+	column Open
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Open
+
+	/// Minutes without stops, in the step that set the pace.
+	column Running
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Running
+
+	/// Minutes that its pieces need at full speed.
+	column Ideal
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Ideal
+
+	/// The same, only for good pieces.
+	column Perfect
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Perfect
+
+	/// Minutes stopped, without the waits.
+	column Stopped
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Stopped
+
+	/// Good pieces out of the last step.
+	column Finished
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Finished
+
+	partition Pace = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Pace], type table [Line = text, Step = text, Date = date, Hour = Int64.Type, Shift = text, Open = number, Running = number, Ideal = number, Perfect = number, Stopped = number, Finished = number])
+				in
+					Source
+

@@ -1,0 +1,103 @@
+/// Una fila por máquina y hora: minutos y piezas.
+table Production
+
+	/// Línea de la máquina.
+	column Line
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Line
+
+	/// Paso de la línea.
+	column Step
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step
+
+	/// Nombre de la máquina.
+	column Machine
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Machine
+
+	/// Día del turno. Una noche es del día en que empieza.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Hora del reloj.
+	column Hour
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Hour
+
+	/// Turno de la hora.
+	column Shift
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Shift
+
+	/// Minutos que debía trabajar la máquina.
+	column Open
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Open
+
+	/// Minutos sin paradas.
+	column Running
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Running
+
+	/// Minutos que piden sus piezas a toda velocidad.
+	column Ideal
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Ideal
+
+	/// Lo mismo, solo de las piezas buenas.
+	column 'Good minutes'
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Good minutes
+
+	/// Piezas hechas.
+	column Made
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Made
+
+	/// Piezas buenas.
+	column Good
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Good
+
+	partition Production = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Factory[Production], type table [Line = text, Step = text, Machine = text, Date = date, Hour = Int64.Type, Shift = text, Open = number, Running = number, Ideal = number, Good minutes = number, Made = number, Good = number])
+				in
+					Source
+

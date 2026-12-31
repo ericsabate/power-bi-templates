@@ -1,0 +1,23 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+  "items": [
+    {
+      "name": "nav_overview_filters"
+    },
+    {
+      "name": "nav_overview_filters_close"
+    },
+    {
+      "name": "nav_pnl_filters"
+    },
+    {
+      "name": "nav_pnl_filters_close"
+    },
+    {
+      "name": "nav_products_filters"
+    },
+    {
+      "name": "nav_products_filters_close"
+    }
+  ]
+}

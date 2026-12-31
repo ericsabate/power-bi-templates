@@ -1,0 +1,142 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "pnl",
+  "displayName": "Resultados",
+  "displayOption": "FitToPage",
+  "height": 810,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EDF2EF'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'canvas.svg'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "canvas.svg"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fill'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EDF2EF'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "timeview",
+      "target": "linemonth",
+      "type": "NoFilter"
+    },
+    {
+      "source": "nav_f2",
+      "target": "linemonth",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "statement",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "linetitle",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "line1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "line1_name",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "line2",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "line2_name",
+      "type": "NoFilter"
+    },
+    {
+      "source": "linemonth",
+      "target": "nav_status",
+      "type": "NoFilter"
+    }
+  ]
+}

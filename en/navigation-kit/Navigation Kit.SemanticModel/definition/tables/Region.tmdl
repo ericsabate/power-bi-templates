@@ -1,0 +1,33 @@
+/// Sales regions.
+table Region
+
+	/// Key of the region.
+	column 'Region key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Region key
+
+	/// Name of the region.
+	column Region
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Region
+
+	partition Region = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Region key" = Int64.Type, #"Region" = text],
+						{
+							{1, "Barcelona"},
+							{2, "Madrid"},
+							{3, "Valencia"},
+							{4, "Lisbon"}
+						}
+					)
+				in
+					Source
+

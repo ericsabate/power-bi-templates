@@ -1,0 +1,21 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation Author = Eric Sabaté Muga, linkedin.com/in/ericsabate
+
+ref table Quake
+ref table Place
+ref table Depth
+ref table Strength
+ref table Slice
+ref table Picture
+ref table 'Key measures'
+

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+  "themeCollection": {
+    "customTheme": {
+      "name": "blueprint-light.json",
+      "reportVersionAtImport": {
+        "visual": "2.4.0",
+        "report": "3.0.0",
+        "page": "2.0.0"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "blueprint-light.json",
+          "path": "blueprint-light.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "canvas.svg",
+          "path": "canvas.svg",
+          "type": "Image"
+        },
+        {
+          "name": "panel_FFFFFF_436x44.svg",
+          "path": "panel_FFFFFF_436x44.svg",
+          "type": "Image"
+        },
+        {
+          "name": "street_back.svg",
+          "path": "street_back.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ask_back.svg",
+          "path": "ask_back.svg",
+          "type": "Image"
+        },
+        {
+          "name": "final_back.svg",
+          "path": "final_back.svg",
+          "type": "Image"
+        },
+        {
+          "name": "panel_FFFFFF_279x122.svg",
+          "path": "panel_FFFFFF_279x122.svg",
+          "type": "Image"
+        },
+        {
+          "name": "guide_back.svg",
+          "path": "guide_back.svg",
+          "type": "Image"
+        },
+        {
+          "name": "row.svg",
+          "path": "row.svg",
+          "type": "Image"
+        },
+        {
+          "name": "panel_FFFFFF_455x176.svg",
+          "path": "panel_FFFFFF_455x176.svg",
+          "type": "Image"
+        },
+        {
+          "name": "num_1.svg",
+          "path": "num_1.svg",
+          "type": "Image"
+        },
+        {
+          "name": "num_2.svg",
+          "path": "num_2.svg",
+          "type": "Image"
+        },
+        {
+          "name": "num_3.svg",
+          "path": "num_3.svg",
+          "type": "Image"
+        },
+        {
+          "name": "panel_FFFFFF_689x122.svg",
+          "path": "panel_FFFFFF_689x122.svg",
+          "type": "Image"
+        },
+        {
+          "name": "brand.svg",
+          "path": "brand.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_pill.svg",
+          "path": "nav_pill.svg",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "defaultDrillFilterOtherVisuals": true
+  }
+}

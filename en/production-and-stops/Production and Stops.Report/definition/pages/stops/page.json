@@ -1,0 +1,222 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "stops",
+  "displayName": "Stops",
+  "displayOption": "FitToPage",
+  "height": 810,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'canvas.svg'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "canvas.svg"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fill'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#FCF4F0'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "weeks",
+      "target": "weeks_chart",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks",
+      "target": "hours_chart",
+      "type": "NoFilter"
+    },
+    {
+      "source": "map",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "map",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "map",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "map",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks_chart",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks_chart",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks_chart",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks_chart",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks_chart",
+      "target": "map",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks_chart",
+      "target": "longest",
+      "type": "NoFilter"
+    },
+    {
+      "source": "weeks_chart",
+      "target": "hours_chart",
+      "type": "NoFilter"
+    },
+    {
+      "source": "hours_chart",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "hours_chart",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "hours_chart",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "hours_chart",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "hours_chart",
+      "target": "map",
+      "type": "NoFilter"
+    },
+    {
+      "source": "hours_chart",
+      "target": "weeks_chart",
+      "type": "NoFilter"
+    },
+    {
+      "source": "hours_chart",
+      "target": "longest",
+      "type": "NoFilter"
+    },
+    {
+      "source": "longest",
+      "target": "headline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "longest",
+      "target": "subline",
+      "type": "NoFilter"
+    },
+    {
+      "source": "longest",
+      "target": "lines",
+      "type": "NoFilter"
+    },
+    {
+      "source": "longest",
+      "target": "weeks",
+      "type": "NoFilter"
+    },
+    {
+      "source": "longest",
+      "target": "map",
+      "type": "NoFilter"
+    },
+    {
+      "source": "longest",
+      "target": "weeks_chart",
+      "type": "NoFilter"
+    },
+    {
+      "source": "longest",
+      "target": "hours_chart",
+      "type": "NoFilter"
+    }
+  ]
+}

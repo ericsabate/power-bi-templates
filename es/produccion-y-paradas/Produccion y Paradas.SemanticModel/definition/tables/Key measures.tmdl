@@ -1,0 +1,601 @@
+/// Todas las medidas, en carpetas.
+table 'Key measures'
+
+	/// Hecho por Eric Sabaté Muga. Nada depende de esta medida: déjala o bórrala.
+	measure 'About this report' =
+			-- Gracias por mirar dentro. Si lo mejoras, me encantará verlo.
+			"Diseñado por Eric Sabaté Muga, linkedin.com/in/ericsabate"
+		displayFolder: 0 Acerca de
+
+	/// Piezas buenas que salen del último paso.
+	measure Finished = SUM(Pace[Finished])
+		formatString: #,0
+		displayFolder: 1 Línea
+
+	/// OEE del paso que marca el ritmo, hora a hora: los demás lo esperan. Es disponibilidad por rendimiento por calidad.
+	measure 'Line OEE' =
+			-- eric: los demás esperan al paso que marca el ritmo, así que su OEE es el de la línea
+			DIVIDE(SUM(Pace[Perfect]), SUM(Pace[Open]))
+		formatString: 0.0%
+		displayFolder: 1 Línea
+
+	/// Minutos trabajados de los que debía, en el paso que marca el ritmo.
+	measure 'Line availability' = DIVIDE(SUM(Pace[Running]), SUM(Pace[Open]))
+		formatString: 0.0%
+		displayFolder: 1 Línea
+
+	/// A qué velocidad trabajó el paso que marca el ritmo, frente a su máxima.
+	measure 'Line performance' = DIVIDE(SUM(Pace[Ideal]), SUM(Pace[Running]))
+		formatString: 0.0%
+		displayFolder: 1 Línea
+
+	/// Piezas buenas del total del paso que marca el ritmo.
+	measure 'Line quality' = DIVIDE(SUM(Pace[Perfect]), SUM(Pace[Ideal]))
+		formatString: 0.0%
+		displayFolder: 1 Línea
+
+	/// El OEE que quieres para la línea. Cámbialo aquí.
+	measure 'OEE goal' = 0.8
+		formatString: 0%
+		displayFolder: 1 Línea
+
+	/// Horas que debía trabajar la línea. Con un paso elegido, las horas en que ese paso marcó el ritmo.
+	measure Hours = DIVIDE(SUM(Pace[Open]), 60)
+		formatString: #,0
+		displayFolder: 1 Línea
+
+	/// El paso que marcó el ritmo en más horas.
+	measure 'Step that set the pace' = MAXX(TOPN(1, ALL(Step[Step], Step[Order]), [Hours], DESC, Step[Order], ASC), Step[Step])
+		displayFolder: 1 Línea
+
+	/// Puntos de OEE que una causa quita al paso que marca el ritmo. Una parada en otro paso no quita ninguno.
+	measure 'Points lost' = DIVIDE(SUM(Loss[Pace minutes]), SUM(Pace[Open])) * 100
+		formatString: 0.0
+		displayFolder: 1 Línea
+
+	/// Lo mismo, en las demás semanas del informe.
+	measure 'Usual points' =
+			VAR Seen = MAX('Calendar'[Week start])
+			RETURN
+			    CALCULATE([Points lost], REMOVEFILTERS('Calendar'), 'Calendar'[Week start] <> Seen)
+		formatString: 0.0
+		displayFolder: 1 Línea
+
+	/// Disponibilidad por rendimiento por calidad: minutos de piezas buenas a toda velocidad, de los que debía trabajar.
+	measure OEE = DIVIDE(SUM(Production[Good minutes]), SUM(Production[Open]))
+		formatString: 0.0%
+		displayFolder: 2 Máquinas
+
+	/// Minutos trabajados de los que debía. Las esperas cuentan como minutos sin trabajar.
+	measure Availability = DIVIDE(SUM(Production[Running]), SUM(Production[Open]))
+		formatString: 0.0%
+		displayFolder: 2 Máquinas
+
+	/// A qué velocidad trabajó, frente a la de la máquina con cada producto.
+	measure Performance = DIVIDE(SUM(Production[Ideal]), SUM(Production[Running]))
+		formatString: 0.0%
+		displayFolder: 2 Máquinas
+
+	/// Piezas buenas del total, a la velocidad de cada producto.
+	measure Quality = DIVIDE(SUM(Production[Good minutes]), SUM(Production[Ideal]))
+		formatString: 0.0%
+		displayFolder: 2 Máquinas
+
+	/// Minutos que debían trabajar las máquinas.
+	measure 'Open minutes' = SUM(Production[Open])
+		formatString: #,0
+		displayFolder: 2 Máquinas
+
+	/// Horas que cada máquina del paso esperó a otro.
+	measure 'Hours waited' = DIVIDE(CALCULATE(SUM(Loss[Minutes]), KEEPFILTERS(Reason[Kind] = "Espera")), DISTINCTCOUNT(Production[Machine])) / 60
+		formatString: #,0.0
+		displayFolder: 2 Máquinas
+
+	/// Minutos perdidos en paradas, por ir lento y por piezas malas. Sin las esperas.
+	measure Minutes = CALCULATE(SUM(Loss[Minutes]), KEEPFILTERS(Reason[Kind] <> "Espera"))
+		formatString: #,0
+		displayFolder: 3 Paradas
+
+	/// Minutos parados, sin las esperas.
+	measure 'Minutes stopped' = CALCULATE(SUM(Loss[Minutes]), KEEPFILTERS(Reason[Kind] <> "Espera" && Reason[Kind] <> "Velocidad" && Reason[Kind] <> "Calidad"))
+		formatString: #,0
+		displayFolder: 3 Paradas
+
+	/// Lo mismo, en horas.
+	measure 'Hours stopped' = [Minutes stopped] / 60
+		formatString: #,0.0
+		displayFolder: 3 Paradas
+
+	/// Paradas de tu lista, sin las esperas.
+	measure Times = COUNTROWS(Stop)
+		formatString: #,0
+		displayFolder: 3 Paradas
+
+	/// Minutos de una parada normal.
+	measure 'Minutes each time' = DIVIDE([Minutes stopped], [Times])
+		formatString: #,0
+		displayFolder: 3 Paradas
+
+	/// De cada 60 minutos que debía trabajar una máquina, cuántos está parada.
+	measure 'Stopped in each hour' = DIVIDE([Minutes stopped], SUM(Production[Open])) * 60
+		formatString: 0.0
+		displayFolder: 3 Paradas
+
+	/// Piezas terminadas que una causa dejó sin salir. Es lo que recuperarías sin ella, con el resto de la línea como está.
+	measure 'Pieces lost' =
+			-- eric: Power Query repitió la semana sin esta causa. Una parada de dos horas puede no costar nada
+			CALCULATE(SUM(Gain[Pieces]), Cut[Share] = 1)
+		formatString: #,0
+		displayFolder: 4 Lo que cuesta
+
+	/// El margen que dejarían esas piezas.
+	measure 'Money lost' = CALCULATE(SUM(Gain[Money]), Cut[Share] = 1)
+		formatString: #,0 €
+		displayFolder: 4 Lo que cuesta
+
+	/// Lo que costaría una causa si solo contaran sus minutos. Olvida los demás pasos: compáralo con Pieces lost.
+	measure 'Pieces by its minutes' =
+			-- eric: esto es lo que dicen los minutos por sí solos. Solo es verdad en el paso que marca el ritmo
+			SUM(Loss[Pieces])
+		formatString: #,0
+		displayFolder: 4 Lo que cuesta
+
+	/// Parte de la causa que se quita.
+	measure 'Cut chosen' = SELECTEDVALUE(Cut[Share], 0.5)
+		formatString: 0%
+		displayFolder: 5 ¿Y si?
+
+	/// Piezas terminadas que la línea recupera en la semana.
+	measure 'More pieces' =
+			VAR Cause = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC)
+			VAR Part_ = [Cut chosen]
+			RETURN
+			    CALCULATE(SUM(Gain[Pieces]), Cause, Cut[Share] = Part_)
+		formatString: #,0
+		displayFolder: 5 ¿Y si?
+
+	/// El margen que dejan esas piezas.
+	measure 'More money' =
+			VAR Cause = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC)
+			VAR Part_ = [Cut chosen]
+			RETURN
+			    CALCULATE(SUM(Gain[Money]), Cause, Cut[Share] = Part_)
+		formatString: #,0 €
+		displayFolder: 5 ¿Y si?
+
+	/// Lo que daría la misma reducción si solo contaran los minutos de la máquina.
+	measure 'Promised by its minutes' =
+			VAR Cause = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC)
+			RETURN
+			    CALCULATE(SUM(Loss[Pieces]), Cause) * [Cut chosen]
+		formatString: #,0
+		displayFolder: 5 ¿Y si?
+
+	/// Piezas terminadas que suma el plan.
+	measure 'Plan pieces' = SUM(Plan[Pieces])
+		formatString: #,0
+		displayFolder: 5 ¿Y si?
+
+	/// El margen de las piezas del plan.
+	measure 'Plan money' = SUM(Plan[Money])
+		formatString: #,0 €
+		displayFolder: 5 ¿Y si?
+
+	/// El último día de los datos. Está junto al menú de cada página.
+	measure 'Data until' = "Datos hasta " & FORMAT(CALCULATE(MAX(Production[Date]), REMOVEFILTERS()), "d mmm yyyy")
+		displayFolder: 8 Textos
+
+	/// La causa que más cuesta.
+	measure Headline =
+			VAR Top_ = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC)
+			RETURN
+			    IF(CALCULATE([Pieces lost], Top_) >= 1, "Arregla primero: " & MAXX(Top_, Reason[Reason]) & " (" & MAXX(Top_, Step[Step]) & ")", "Ninguna parada ha dejado " & [Unit] & " sin salir")
+		displayFolder: 8 Textos
+
+	/// Lo que cuesta, junto a la más larga.
+	measure 'Headline note' =
+			VAR Top_ = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC)
+			VAR Long_ = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Minutes], DESC, Step[Order], ASC, Reason[Order], ASC)
+			VAR Cost_ = CALCULATE([Pieces lost], Long_)
+			VAR Same = MAXX(Top_, Step[Step] & Reason[Reason]) = MAXX(Long_, Step[Step] & Reason[Reason])
+			RETURN
+			    "Ha dejado " & FORMAT(CALCULATE([Pieces lost], Top_), "#,0", USERCULTURE()) & " " & [Unit] & " sin salir. " & IF(Same, "También es la que más duró", MAXX(Long_, Reason[Reason]) & " (" & MAXX(Long_, Step[Step]) & ")" & " duró más, " & FORMAT(CALCULATE([Minutes], Long_) / 60, "#,0", USERCULTURE()) & " h, y costó " & IF(Cost_ < 1, "cero", FORMAT(Cost_, "#,0", USERCULTURE())))
+		displayFolder: 8 Textos
+
+	/// Horas perdidas en el paso que marcó el ritmo, o en el elegido.
+	measure 'Floor title' =
+			VAR One = ISFILTERED(Step[Step])
+			VAR Sides = IF(One, DISTINCTCOUNT(Production[Machine]), 1)
+			VAR Open_ = DIVIDE(IF(One, SUM(Production[Open]), SUM(Pace[Open])), Sides)
+			VAR Run_ = DIVIDE(IF(One, SUM(Production[Running]), SUM(Pace[Running])), Sides)
+			VAR Good_ = DIVIDE(IF(One, SUM(Production[Good minutes]), SUM(Pace[Perfect])), Sides)
+			VAR Stop_ = DIVIDE(IF(One, [Minutes stopped], SUM(Pace[Stopped])), Sides)
+			VAR Total = CALCULATE([Hours], REMOVEFILTERS(Step))
+			VAR Lost_ = FORMAT(Stop_ / 60, "#,0", USERCULTURE()) & " de " & FORMAT(Total, "#,0", USERCULTURE()) & " horas perdidas en paradas, y "
+			RETURN
+			    IF(One, MAX(Step[Step]) & ": " & Lost_ & FORMAT((Open_ - Run_ - Stop_) / 60, "#,0", USERCULTURE()) & " de espera", Lost_ & FORMAT((Run_ - Good_) / 60, "#,0", USERCULTURE()) & " por ir lento o por piezas malas")
+		displayFolder: 8 Textos
+
+	/// Lo que da reducirla.
+	measure 'What-if headline' =
+			VAR Cause = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC)
+			VAR N = [More pieces]
+			VAR Name_ = MAXX(Cause, Reason[Reason])
+			VAR Places_ = COUNTROWS(FILTER(CALCULATETABLE(SUMMARIZE(Gain, Step[Step], Reason[Reason]), REMOVEFILTERS(Step), REMOVEFILTERS(Reason)), Reason[Reason] = Name_))
+			RETURN
+			    "Reduce «" & IF(Places_ > 1, MAXX(Cause, Reason[Reason]) & " (" & MAXX(Cause, Step[Step]) & ")", Name_) & "» un " & FORMAT([Cut chosen], "0%", USERCULTURE()) & ": " & IF(N >= 1, "+" & FORMAT(N, "#,0", USERCULTURE()) & " " & [Unit], "no cambia nada")
+		displayFolder: 8 Textos
+
+	/// Por qué la línea da menos de lo que dicen los minutos.
+	measure 'What-if note' =
+			VAR N = [More pieces]
+			VAR Says = [Promised by its minutes]
+			VAR Pace_ = [Step that set the pace]
+			RETURN
+			    SWITCH(TRUE(),
+			        N < 1, "Sus minutos prometen " & FORMAT(Says, "#,0", USERCULTURE()) & ", pero el ritmo lo marca otro paso: " & Pace_ & ". Úsalos para limpiar o engrasar",
+			        N < 0.9 * Says, "Sus minutos prometen " & FORMAT(Says, "#,0", USERCULTURE()) & ". El resto no sale: otro paso pasa a marcar el ritmo",
+			        "Casi todos sus minutos cuentan: este paso marca el ritmo")
+		displayFolder: 8 Textos
+
+	/// Hasta dónde cuentan los minutos de la causa.
+	measure 'Curve title' =
+			VAR Good_ = MAXX(FILTER(ALL(Cut[Share]), Cut[Share] > 0 && [More pieces] >= 0.9 * [Promised by its minutes] && [More pieces] > 0), Cut[Share])
+			RETURN
+			    IF(ISBLANK(Good_), "Sus minutos prometen más de lo que da la línea", IF(Good_ = 1, "Todos sus minutos cuentan", "Sus minutos cuentan hasta reducirla un " & FORMAT(Good_, "0%", USERCULTURE())))
+		displayFolder: 8 Textos
+
+	/// Lo que dan los cinco arreglos.
+	measure 'Plan title' =
+			VAR N = [Plan pieces]
+			RETURN
+			    IF(N >= 1, "El plan, con cada causa a la mitad: +" & FORMAT(N, "#,0", USERCULTURE()) & " " & [Unit] & " a la semana, " & FORMAT([Plan money], "#,0 €", USERCULTURE()), "Reducir una causa a la mitad no da nada esta semana")
+		displayFolder: 8 Textos
+
+	/// OEE de la línea frente al objetivo.
+	measure 'OEE headline' =
+			VAR Gap_ = ([Line OEE] - [OEE goal]) * 100
+			RETURN
+			    "OEE " & FORMAT([Line OEE], "0.0%", USERCULTURE()) & ": " & IF(ABS(Gap_) < 0.05, "en el objetivo", FORMAT(ABS(Gap_), "0.0", USERCULTURE()) & IF(Gap_ < 0, " puntos por debajo del objetivo", " puntos por encima del objetivo"))
+		displayFolder: 8 Textos
+
+	/// Por qué un solo paso decide el OEE de la línea.
+	measure 'OEE note' = [Step that set the pace] & " marca el ritmo y decide el OEE de la línea. Los demás tienen que esperar"
+		displayFolder: 8 Textos
+
+	/// El tipo de parada que más creció.
+	measure 'Points title' =
+			VAR Kinds = ADDCOLUMNS(VALUES(Reason[Kind]), "@d", [Points lost] - [Usual points])
+			VAR Worst = TOPN(1, FILTER(Kinds, [@d] > 0), [@d], DESC, Reason[Kind], ASC)
+			RETURN
+			    IF(ISEMPTY(Worst), "Nada va peor que de costumbre", MAXX(Worst, Reason[Kind]) & " va peor que de costumbre: +" & FORMAT(MAXX(Worst, [@d]), "0.0", USERCULTURE()) & " puntos")
+		displayFolder: 8 Textos
+
+	/// La máquina que más espera.
+	measure 'Machines title' =
+			VAR Rows_ = ADDCOLUMNS(SUMMARIZE(Production, Machine[Machine], Machine[Order]), "@w", [Hours waited])
+			VAR Most = TOPN(1, FILTER(Rows_, [@w] > 0), [@w], DESC, Machine[Order], ASC)
+			RETURN
+			    IF(ISEMPTY(Most), "Horas de cada máquina", MAXX(Most, Machine[Machine]) & " es la que más espera: " & FORMAT(MAXX(Most, [@w]), "#,0", USERCULTURE()) & " de " & FORMAT(CALCULATE([Hours], REMOVEFILTERS(Machine)), "#,0", USERCULTURE()) & " h")
+		displayFolder: 8 Textos
+
+	/// La mejor semana y la peor.
+	measure 'Trend title' =
+			VAR Weeks_ = ADDCOLUMNS(ALL('Calendar'[Week], 'Calendar'[Week start]), "@v", [Line OEE])
+			VAR Best_ = TOPN(1, Weeks_, [@v], DESC, 'Calendar'[Week start], ASC)
+			VAR Worst_ = TOPN(1, FILTER(Weeks_, NOT ISBLANK([@v])), [@v], ASC, 'Calendar'[Week start], ASC)
+			RETURN
+			    "Mejor semana, " & MAXX(Best_, 'Calendar'[Week]) & ". Peor, " & MAXX(Worst_, 'Calendar'[Week])
+		displayFolder: 8 Textos
+
+	/// El turno con el OEE más bajo.
+	measure 'Heat title' =
+			VAR Shifts = ADDCOLUMNS(SUMMARIZE(Pace, Shift[Shift], Shift[Order]), "@v", [Line OEE])
+			VAR Low = TOPN(1, FILTER(Shifts, NOT ISBLANK([@v])), [@v], ASC, Shift[Order], ASC)
+			RETURN
+			    MAXX(Low, Shift[Shift]) & " tiene el OEE más bajo: " & FORMAT(MAXX(Low, [@v]), "0.0%", USERCULTURE())
+		displayFolder: 8 Textos
+
+	/// Cuántas paradas y cuánto tiempo.
+	measure 'Stops headline' = [Times] + 0 & " paradas y " & FORMAT([Hours stopped] + 0, "#,0", USERCULTURE()) & " horas sin trabajar"
+		displayFolder: 8 Textos
+
+	/// Las tres causas que se llevan más horas.
+	measure 'Stops note' =
+			VAR Rows_ = ADDCOLUMNS(SUMMARIZE(Stop, Reason[Reason], Reason[Order]), "@m", [Minutes stopped])
+			VAR Top_ = TOPN(3, Rows_, [@m], DESC, Reason[Order], ASC)
+			VAR Least = MINX(Top_, [@m])
+			RETURN
+			    SWITCH(TRUE(),
+			        ISEMPTY(Rows_), "No paró ninguna máquina",
+			        COUNTROWS(Top_) < 3, MAXX(TOPN(1, Rows_, [@m], DESC, Reason[Order], ASC), Reason[Reason]) & " se lleva el " & FORMAT(DIVIDE(MAXX(Rows_, [@m]), [Minutes stopped]), "0%", USERCULTURE()) & " de las horas",
+			        CONCATENATEX(FILTER(Top_, [@m] > Least), Reason[Reason], ", ", [@m], DESC) & " y " & MAXX(FILTER(Top_, [@m] = Least), Reason[Reason]) & " suman el " & FORMAT(DIVIDE(SUMX(Top_, [@m]), [Minutes stopped]), "0%", USERCULTURE()) & " de las horas")
+		displayFolder: 8 Textos
+
+	/// La causa más repetida y la de paradas más largas.
+	measure 'Map title' =
+			VAR Rows_ = ADDCOLUMNS(SUMMARIZE(Stop, Reason[Reason], Reason[Order]), "@n", [Times], "@e", [Minutes each time])
+			VAR Often = TOPN(1, Rows_, [@n], DESC, Reason[Order], ASC)
+			VAR Long_ = TOPN(1, Rows_, [@e], DESC, Reason[Order], ASC)
+			RETURN
+			    IF(NOT ISEMPTY(Rows_), "La más repetida, " & MAXX(Often, Reason[Reason]) & ": " & MAXX(Often, [@n]) & " veces. La más larga, " & MAXX(Long_, Reason[Reason]) & ": " & FORMAT(MAXX(Long_, [@e]), "0", USERCULTURE()) & " min cada vez")
+		displayFolder: 8 Textos
+
+	/// Horas paradas en la última semana y en las demás.
+	measure 'Weeks title' =
+			VAR Latest_ = CALCULATE(MAX('Calendar'[Week start]), REMOVEFILTERS('Calendar'))
+			VAR Now_ = CALCULATE([Hours stopped], REMOVEFILTERS('Calendar'), 'Calendar'[Week start] = Latest_)
+			VAR Usual_ = AVERAGEX(FILTER(ALL('Calendar'[Week start]), 'Calendar'[Week start] <> Latest_), [Hours stopped] + 0)
+			RETURN
+			    "Última semana: " & FORMAT(Now_, "#,0", USERCULTURE()) & " h. Las demás, " & FORMAT(Usual_, "#,0", USERCULTURE()) & " h cada una"
+		displayFolder: 8 Textos
+
+	/// La hora del día en que más para.
+	measure 'Hours title' =
+			VAR Worst = TOPN(1, FILTER(ADDCOLUMNS(ALL(Clock[Hour name], Clock[Order]), "@v", [Stopped in each hour]), [@v] > 0), [@v], DESC, Clock[Order], ASC)
+			RETURN
+			    "Cuando más para es a las " & MAXX(Worst, Clock[Hour name]) & ":00, " & FORMAT(MAXX(Worst, [@v]), "0", USERCULTURE()) & " de cada 60 minutos"
+		displayFolder: 8 Textos
+
+	/// Horas trabajadas en el paso que marca el ritmo.
+	measure 'Pace note' = "Trabajó " & FORMAT(SUM(Pace[Running]) / 60, "#,0", USERCULTURE()) & " de " & FORMAT([Hours], "#,0", USERCULTURE()) & " h"
+		displayFolder: 8 Textos
+
+	/// Horas perdidas por ir lento.
+	measure 'Speed note' = "Ir lento se llevó " & FORMAT(MAX(0, SUM(Pace[Running]) - SUM(Pace[Ideal])) / 60, "0.0", USERCULTURE()) & " h"
+		displayFolder: 8 Textos
+
+	/// Horas perdidas en piezas malas.
+	measure 'Quality note' = "Las piezas malas se llevaron " & FORMAT((SUM(Pace[Ideal]) - SUM(Pace[Perfect])) / 60, "0.0", USERCULTURE()) & " h"
+		displayFolder: 8 Textos
+
+	/// El objetivo y las piezas terminadas.
+	measure 'Goal note' = FORMAT([Finished], "#,0", USERCULTURE()) & " " & [Unit] & " terminadas. El objetivo es el " & FORMAT([OEE goal], "0%", USERCULTURE())
+		displayFolder: 8 Textos
+
+	/// Cuenta lo que ha leído el informe y las filas que no puede usar.
+	measure 'Data check' =
+			VAR Bad = LOOKUPVALUE(Check[Rows], Check[Check key], 4)
+			VAR Odd = LOOKUPVALUE(Check[Rows], Check[Check key], 5)
+			RETURN
+			    FORMAT(LOOKUPVALUE(Check[Rows], Check[Check key], 1), "#,0", USERCULTURE()) & " paradas y " & FORMAT(LOOKUPVALUE(Check[Rows], Check[Check key], 2), "#,0", USERCULTURE()) & " filas de producción. "
+			        & IF(Bad = 0, "Todas sirven. ", FORMAT(Bad, "#,0", USERCULTURE()) & " no sirven: revisa máquina, motivo y horas. ")
+			        & IF(Odd > 0, FORMAT(Odd, "#,0", USERCULTURE()) & " tienen un producto que no está en la lista. ")
+			        & IF(LOOKUPVALUE(Check[Rows], Check[Check key], 3) = 0, "No hay esperas: sin ellas, el informe no sabe qué paso marca el ritmo")
+		displayFolder: 8 Textos
+
+	/// Lo que haces, como lo llaman los textos. Escribe aquí lo tuyo: botellas, cajas, sillas.
+	measure Unit = "baldosas"
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Deja las siete causas que más cuestan y las dos más largas.
+	measure 'Cause is shown' =
+			VAR Shown = CALCULATETABLE(UNION(TOPN(7, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC), TOPN(2, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Minutes], DESC, Step[Order], ASC, Reason[Order], ASC)), REMOVEFILTERS(Reason), ALLSELECTED(Step))
+			RETURN
+			    COUNTROWS(INTERSECT(SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), Shown))
+		formatString: 0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// OEE de la mejor semana, solo en esa semana: es la que lleva etiqueta.
+	measure 'Best week' =
+			VAR Weeks_ = FILTER(ADDCOLUMNS(ALL('Calendar'[Week], 'Calendar'[Week start]), "@v", [Line OEE]), NOT ISBLANK([@v]))
+			VAR One_ = TOPN(1, Weeks_, [@v], DESC, 'Calendar'[Week start], ASC)
+			RETURN
+			    IF(SELECTEDVALUE('Calendar'[Week]) = MAXX(One_, 'Calendar'[Week]), [Line OEE])
+		formatString: 0.0%
+		displayFolder: 9 Detrás de las imágenes
+
+	/// OEE de la peor semana, solo en esa semana: es la que lleva etiqueta.
+	measure 'Worst week' =
+			VAR Weeks_ = FILTER(ADDCOLUMNS(ALL('Calendar'[Week], 'Calendar'[Week start]), "@v", [Line OEE]), NOT ISBLANK([@v]))
+			VAR One_ = TOPN(1, Weeks_, [@v], ASC, 'Calendar'[Week start], ASC)
+			RETURN
+			    IF(SELECTEDVALUE('Calendar'[Week]) = MAXX(One_, 'Calendar'[Week]), [Line OEE])
+		formatString: 0.0%
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Dónde empieza el eje del OEE, para que se vean los cambios.
+	measure 'Bottom of the trend' = MINX(ALL('Calendar'[Week], 'Calendar'[Week start]), [Line OEE]) - 0.05
+		formatString: 0%
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Dónde acaba el mismo eje, con sitio para la etiqueta.
+	measure 'Top of the trend' = MAX(MAXX(ALL('Calendar'[Week], 'Calendar'[Week start]), [Line OEE]), [OEE goal]) + 0.03
+		formatString: 0%
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Dónde acaba el eje de las paradas, para no cortar ningún círculo.
+	measure 'Top of the map' = MAXX(ALL(Reason[Reason], Reason[Order]), [Minutes each time]) * 2
+		formatString: #,0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Dónde empieza el mismo eje.
+	measure 'Bottom of the map' = MINX(ALL(Reason[Reason], Reason[Order]), [Minutes each time]) * 0.5
+		formatString: #,0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Dónde acaba el eje de las veces.
+	measure 'Right of the map' = MAXX(ALL(Reason[Reason], Reason[Order]), [Times]) * 1.6
+		formatString: #,0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Esconde los tipos que no quitan nada al OEE.
+	measure 'Kind is shown' = IF(MAX([Points lost], [Usual points]) >= 0.05, 1)
+		formatString: 0
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Cuatro colores, del objetivo hacia abajo.
+	measure 'Heat colour' =
+			VAR V = [Line OEE]
+			VAR Goal_ = [OEE goal]
+			RETURN
+			    SWITCH(TRUE(), ISBLANK(V), "#FFFFFF", V >= Goal_, "#DCDAF4", V >= Goal_ - 0.1, "#FAF1ED", V >= Goal_ - 0.2, "#F6C3B3", "#D2401F")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Texto que se lee sobre cada color.
+	measure 'Heat text colour' = IF([Line OEE] < [OEE goal] - 0.2, "#FFFFFF", "#27214F")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Naranja si la causa deja piezas sin salir, gris si no.
+	measure 'Bubble colour' = IF([Pieces lost] >= 0.01 * [Finished], "#D2401F", "#A8A1BC")
+		displayFolder: 9 Detrás de las imágenes
+
+	/// Una hora del paso que marcó el ritmo. Los trozos naranjas se perdieron en paradas; los pálidos, por ir lento o por piezas malas.
+	measure 'Hour tile' =
+			VAR One = ISFILTERED(Step[Step])
+			VAR Sides = IF(One, DISTINCTCOUNT(Production[Machine]), 1)
+			VAR Open_ = DIVIDE(IF(One, SUM(Production[Open]), SUM(Pace[Open])), Sides)
+			VAR Run_ = DIVIDE(IF(One, SUM(Production[Running]), SUM(Pace[Running])), Sides)
+			VAR Good_ = DIVIDE(IF(One, SUM(Production[Good minutes]), SUM(Pace[Perfect])), Sides)
+			VAR Stop_ = DIVIDE(IF(One, [Minutes stopped], SUM(Pace[Stopped])), Sides)
+			-- eric: solo números enteros. En un modelo en español 12.5 se escribe 12,5 y eso rompe el dibujo
+			VAR Hours_ = CALCULATE(SUM(Pace[Open]), REMOVEFILTERS(Step))
+			VAR Steps_ = ADDCOLUMNS(SUMMARIZE(Pace, Step[Order]), "@n", CALCULATE(COUNTROWS(Pace)))
+			VAR Place = IF(One, MAX(Step[Order]), MAXX(TOPN(1, Steps_, [@n], DESC, Step[Order], ASC), Step[Order]))
+			VAR Look_ = MOD(Place - 1, 8) + 1
+			VAR Pieces_ = {(1, 30, 30), (2, 20, 30), (3, 30, 20), (4, 30, 10), (5, 10, 30), (6, 20, 20), (7, 30, 0), (8, 0, 30), (9, 20, 10), (10, 10, 20), (11, 10, 10), (12, 20, 0), (13, 0, 20), (14, 10, 0), (15, 0, 10), (16, 0, 0)}
+			VAR Gone = ROUND(DIVIDE(Stop_, Open_) * 16, 0)
+			VAR Pale = ROUND(DIVIDE(Stop_ + Run_ - Good_, Open_) * 16, 0)
+			VAR Full = ROUND(DIVIDE(Good_, Open_) * 16, 0)
+			VAR Holes = CONCATENATEX(FILTER(Pieces_, [Value1] <= Gone), "M" & [Value2] & " " & [Value3] & "h10v10h-10z", "")
+			VAR Worn = CONCATENATEX(FILTER(Pieces_, [Value1] > Gone && [Value1] <= Pale), "M" & [Value2] & " " & [Value3] & "h10v10h-10z", "")
+			VAR Empty_ = CONCATENATEX(FILTER(Pieces_, [Value1] > Pale && [Value1] <= 16 - Full), "M" & [Value2] & " " & [Value3] & "h10v10h-10z", "")
+			VAR Turn_ = 90 * MOD(MAX(Clock[Order]) * 3 + MAX('Calendar'[Weekday number]) * 5, 4)
+			RETURN
+			    IF(
+			        Hours_ > 0,
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='66' height='74' viewBox='0 0 66 74'>" & IF(ISBLANK(Open_), "<rect x='1' y='4' width='64' height='64' rx='5' fill='%23FCF4F0' stroke='%23F8E3DB' stroke-width='2'/>", "<defs><clipPath id='c'><rect width='40' height='40' rx='3'/></clipPath></defs><g transform='translate(0 3) scale(1.65)' clip-path='url(%23c)'><rect width='40' height='40' fill='%23FFF6EE'/><path d='" & LOOKUPVALUE(Look[Pattern], Look[Look], Look_) & "' fill='%23" & LOOKUPVALUE(Look[Colour], Look[Look], Look_) & "' fill-rule='evenodd'/><g transform='rotate(" & Turn_ & " 20 20)'><path d='" & Worn & "' fill='%23FFFFFF' fill-opacity='.62'/><path d='" & Holes & "' fill='%23D2401F'/><path d='" & Empty_ & "' fill='%23FFFFFF'/></g></g>" & IF(Empty_ <> "", "<rect x='1' y='4' width='64' height='64' rx='5' fill='none' stroke='%23DDD6E4' stroke-width='2'/>")) & "</svg>"
+			    )
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Un paso de la línea, con su máquina y su semana.
+	measure 'Step tile' =
+			VAR Name_ = SUBSTITUTE(MAX(Step[Step]), "&", "&amp;")
+			VAR Look_ = MOD(MAX(Step[Order]) - 1, 8) + 1
+			VAR Which = COALESCE(LOOKUPVALUE(Drawing[Drawing], Drawing[Drawing], MAX(Step[Drawing])), "machine")
+			VAR Image_ = LOOKUPVALUE(Drawing[First half], Drawing[Drawing], Which) & LOOKUPVALUE(Drawing[Second half], Drawing[Drawing], Which)
+			VAR Good_ = SUM(Production[Good minutes])
+			VAR Slow_ = CALCULATE(SUM(Loss[Minutes]), KEEPFILTERS(Reason[Kind] IN {"Velocidad", "Calidad"}))
+			VAR Stopped_ = [Minutes stopped]
+			VAR Waits_ = CALCULATE(SUM(Loss[Minutes]), KEEPFILTERS(Reason[Kind] = "Espera"))
+			VAR All_ = Good_ + Slow_ + Stopped_ + Waits_
+			VAR X1 = ROUND(DIVIDE(Good_, All_) * 504, 0)
+			VAR X2 = ROUND(DIVIDE(Good_ + Slow_, All_) * 504, 0)
+			VAR X3 = ROUND(DIVIDE(Good_ + Slow_ + Stopped_, All_) * 504, 0)
+			VAR Mine = [Hours]
+			VAR Total = CALCULATE([Hours], REMOVEFILTERS(Step))
+			VAR First_ = Mine > 0 && Mine = MAXX(ALL(Step), CALCULATE([Hours]))
+			VAR Waited = ROUND([Hours waited], 0) + 0
+			VAR Words_ = IF(Mine > 0, "Marca el ritmo " & ROUND(Mine, 0) & " de " & ROUND(Total, 0) & " h", "Espera " & Waited & " de " & ROUND(Total, 0) & " h")
+			RETURN
+			    IF(All_ > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='552' height='556' viewBox='0 0 552 556'>" & "<defs><radialGradient id='g'><stop stop-color='%23FF6F4E' stop-opacity='.72'/><stop offset='1' stop-color='%23FF6F4E' stop-opacity='0'/></radialGradient><clipPath id='b'><rect x='24' y='514' width='504' height='22' rx='11'/></clipPath><clipPath id='s'><rect width='40' height='40' rx='5'/></clipPath></defs>" & IF(First_, "<ellipse cx='276' cy='300' rx='276' ry='206' fill='url(%23g)'/>") & "<image href='" & Image_ & "' y='104' width='552' height='400'/><g transform='translate(24 22) scale(1.5)' clip-path='url(%23s)'><rect width='40' height='40' fill='%23FFF6EE'/><path d='" & LOOKUPVALUE(Look[Pattern], Look[Look], Look_) & "' fill='%23" & LOOKUPVALUE(Look[Colour], Look[Look], Look_) & "' fill-rule='evenodd'/></g><text x='100' y='46' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='36' fill='%23FFFFFF'>" & Name_ & "</text><text x='100' y='82' font-family='Segoe UI,Arial' font-size='30' fill='" & IF(First_, "%23FFC2B0", "%23CFCBEA") & "'>" & Words_ & "</text><g clip-path='url(%23b)'><rect x='24' y='514' width='504' height='22' fill='%236A65A0'/><rect x='24' y='514' width='" & X3 & "' height='22' fill='%23FF6F4E'/><rect x='24' y='514' width='" & X2 & "' height='22' fill='%23FFC2B0'/><rect x='24' y='514' width='" & X1 & "' height='22' fill='%23A3A1F5'/></g>" & "</svg>")
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Una semana y su OEE.
+	measure 'Week tile' =
+			VAR Value_ = [Line OEE]
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='76' viewBox='0 0 100 76'>" & "<text x='50' y='31' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='23' fill='%2327214F'>" & MAX('Calendar'[Week]) & "</text><text x='50' y='62' text-anchor='middle' font-family='Segoe UI,Arial' font-size='23' fill='" & IF(Value_ < [OEE goal], "%23D2401F", "%232F7A5E") & "'>" & IF(ISBLANK(Value_), "–", FORMAT(Value_ * 100, "0.0", USERCULTURE()) & "%25") & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Minutos y piezas de cada causa.
+	measure 'Cause bars' =
+			VAR Longest = CALCULATE(MAXX(SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Minutes]), REMOVEFILTERS(Step), REMOVEFILTERS(Reason))
+			VAR Dearest = CALCULATE(MAXX(SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost]), REMOVEFILTERS(Step), REMOVEFILTERS(Reason))
+			VAR A = ROUND(DIVIDE([Minutes], Longest) * 144, 0)
+			VAR B = ROUND(DIVIDE([Pieces lost], Dearest) * 144, 0)
+			RETURN
+			    IF([Minutes] > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='148' height='40' viewBox='0 0 148 40'>" & "<rect y='5' width='" & MAX(6, A) & "' height='13' rx='6' fill='%23CFC8DA'/>" & IF(B > 0, "<rect y='22' width='" & MAX(6, B) & "' height='13' rx='6' fill='%23D2401F'/>") & "</svg>")
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// En qué se fueron las horas de una máquina.
+	measure 'Machine bar' =
+			VAR Good_ = SUM(Production[Good minutes])
+			VAR Slow_ = CALCULATE(SUM(Loss[Minutes]), KEEPFILTERS(Reason[Kind] IN {"Velocidad", "Calidad"}))
+			VAR Stopped_ = [Minutes stopped]
+			VAR Waits_ = CALCULATE(SUM(Loss[Minutes]), KEEPFILTERS(Reason[Kind] = "Espera"))
+			VAR All_ = Good_ + Slow_ + Stopped_ + Waits_
+			VAR X1 = ROUND(DIVIDE(Good_, All_) * 700, 0)
+			VAR X2 = ROUND(DIVIDE(Good_ + Slow_, All_) * 700, 0)
+			VAR X3 = ROUND(DIVIDE(Good_ + Slow_ + Stopped_, All_) * 700, 0)
+			RETURN
+			    IF(All_ > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='40' viewBox='0 0 700 40'>" & "<clipPath id='b'><rect y='8' width='700' height='24' rx='12'/></clipPath><g clip-path='url(%23b)'><rect y='8' width='700' height='24' fill='%23CFC8DA'/><rect y='8' width='" & X3 & "' height='24' fill='%23D2401F'/><rect y='8' width='" & X2 & "' height='24' fill='%23F3B19D'/><rect y='8' width='" & X1 & "' height='24' fill='%234B49A8'/></g>" & "</svg>")
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Cinco arreglos en el mejor orden y lo que suma cada uno.
+	measure 'Plan stairs' =
+			VAR Rows_ = ADDCOLUMNS(SUMMARIZE(Plan, Plan[Turn], Step[Step], Step[Drawing], Reason[Reason], Plan[Then]), "@n", [Plan pieces], "@m", [Plan money])
+			VAR Total = SUMX(Rows_, [@n])
+			VAR Was = [Step that set the pace]
+			RETURN
+			    IF(Total > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1820' height='536' viewBox='0 0 1820 536'>" & "<defs><linearGradient id='g' x2='0' y2='1'><stop stop-color='%23413B85'/><stop offset='1' stop-color='%2327214F'/></linearGradient><filter id='f'><feComponentTransfer><feFuncA type='linear' slope='1.55' intercept='-.55'/></feComponentTransfer></filter></defs>" & CONCATENATEX(
+			        Rows_,
+			        VAR T = Plan[Turn]
+			        VAR Last_ = COALESCE(MAXX(FILTER(Rows_, Plan[Turn] = T - 1), Plan[Then]), Was)
+			        VAR X = (T - 1) * 364
+			        VAR Low = SUMX(FILTER(Rows_, Plan[Turn] < T), [@n])
+			        VAR Y0 = 392 - ROUND(DIVIDE(Low, Total) * 146, 0)
+			        VAR Y1 = 392 - ROUND(DIVIDE(Low + [@n], Total) * 146, 0)
+			        VAR Which = COALESCE(LOOKUPVALUE(Drawing[Drawing], Drawing[Drawing], Step[Drawing]), "machine")
+			        VAR Image_ = LOOKUPVALUE(Drawing[First half], Drawing[Drawing], Which) & LOOKUPVALUE(Drawing[Second half], Drawing[Drawing], Which)
+			        RETURN "<image href='" & Image_ & "' x='" & X + 14 & "' y='" & Y1 - 226 & "' width='326' height='236' filter='url(%23f)'/><path d='M" & X & " 536V" & Y1 & "H" & X + 364 & "V536z' fill='url(%23g)'/><rect x='" & X & "' y='" & Y1 & "' width='364' height='" & MAX(8, Y0 - Y1) & "' fill='%23A3A1F5'/><text x='" & X + 20 & "' y='426' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='25' fill='%23FFFFFF'>" & T & ". " & SUBSTITUTE(Reason[Reason], "&", "&amp;") & "</text><text x='" & X + 20 & "' y='465' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='31' fill='%23C9C7FF'>+" & FORMAT([@n], "#,0", USERCULTURE()) & "</text><text x='" & X + 344 & "' y='465' text-anchor='end' font-family='Segoe UI,Arial' font-size='25' fill='%23C9C7FF'>" & FORMAT([@m], "#,0 €", USERCULTURE()) & "</text><text x='" & X + 20 & "' y='502' font-family='Segoe UI,Arial' font-size='23' fill='%23CFCBEA'>" & IF(Plan[Then] <> Last_, "después marca: " & SUBSTITUTE(Plan[Then], "&", "&amp;"), SUBSTITUTE(Step[Step], "&", "&amp;")) & "</text>",
+			        "",
+			        Plan[Turn]
+			    ) & "</svg>")
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Detalle que sale al pasar el ratón por una hora.
+	measure 'Tooltip hour' =
+			VAR One = ISFILTERED(Step[Step])
+			VAR Sides = IF(One, DISTINCTCOUNT(Production[Machine]), 1)
+			VAR Open_ = DIVIDE(IF(One, SUM(Production[Open]), SUM(Pace[Open])), Sides)
+			VAR Run_ = DIVIDE(IF(One, SUM(Production[Running]), SUM(Pace[Running])), Sides)
+			VAR Good_ = DIVIDE(IF(One, SUM(Production[Good minutes]), SUM(Pace[Perfect])), Sides)
+			VAR Stop_ = DIVIDE(IF(One, [Minutes stopped], SUM(Pace[Stopped])), Sides)
+			VAR Subject = MAX('Calendar'[Day]) & ", " & MAX(Clock[Hour name]) & ":00"
+			VAR Why = TOPN(1, FILTER(ADDCOLUMNS(SUMMARIZE(Loss, Reason[Reason]), "@m", CALCULATE(IF(One, SUM(Loss[Minutes]), SUM(Loss[Pace minutes])))), [@m] > 0), [@m], DESC, Reason[Reason], ASC)
+			VAR Reason_ = SUBSTITUTE(MAXX(Why, Reason[Reason]), "&", "&amp;")
+			VAR Step_ = SUBSTITUTE(IF(One, MAX(Step[Step]), MAXX(Pace, Pace[Step]) & " marca el ritmo"), "&", "&amp;")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='219' viewBox='0 0 300 219'>" & "<rect width='300' height='5' fill='%2327214F'/><text x='16' y='36' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%2327214F'>" & Subject & "</text><path d='M16 49H284' stroke='%23F1E3DD'/><text x='16' y='68' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Paso</text><text x='284' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & Step_ & "</text><path d='M16 76H284' stroke='%23F1E3DD'/><text x='16' y='95' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Bueno a toda velocidad</text><text x='284' y='95' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT(Good_, "0", USERCULTURE()) & " min" & "</text><path d='M16 103H284' stroke='%23F1E3DD'/><text x='16' y='122' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Lento o piezas malas</text><text x='284' y='122' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT(Run_ - Good_, "0", USERCULTURE()) & " min" & "</text><path d='M16 130H284' stroke='%23F1E3DD'/><text x='16' y='149' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Parado</text><text x='284' y='149' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT(Stop_, "0", USERCULTURE()) & " min" & "</text><path d='M16 157H284' stroke='%23F1E3DD'/><text x='16' y='176' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Espera</text><text x='284' y='176' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT(Open_ - Run_ - Stop_, "0", USERCULTURE()) & " min" & "</text><path d='M16 184H284' stroke='%23F1E3DD'/><text x='16' y='203' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Lo que más quitó</text><text x='284' y='203' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & IF(ISEMPTY(Why), "–", Reason_) & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Detalle que sale al pasar el ratón por una causa.
+	measure 'Tooltip cause' =
+			VAR Cause = TOPN(1, SUMMARIZE(Gain, Step[Step], Step[Order], Reason[Reason], Reason[Order]), [Pieces lost], DESC, Step[Order], ASC, Reason[Order], ASC)
+			VAR Subject = SUBSTITUTE(MAXX(Cause, Reason[Reason]) & " (" & MAXX(Cause, Step[Step]) & ")", "&", "&amp;")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='192' viewBox='0 0 300 192'>" & "<rect width='300' height='5' fill='%2327214F'/><text x='16' y='36' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%2327214F'>" & Subject & "</text><path d='M16 49H284' stroke='%23F1E3DD'/><text x='16' y='68' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Minutos</text><text x='284' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT([Minutes], "#,0", USERCULTURE()) & "</text><path d='M16 76H284' stroke='%23F1E3DD'/><text x='16' y='95' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Veces</text><text x='284' y='95' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & IF(ISBLANK([Times]), "–", FORMAT([Times], "#,0", USERCULTURE())) & "</text><path d='M16 103H284' stroke='%23F1E3DD'/><text x='16' y='122' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Sus minutos prometen</text><text x='284' y='122' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT([Pieces by its minutes], "#,0", USERCULTURE()) & "</text><path d='M16 130H284' stroke='%23F1E3DD'/><text x='16' y='149' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>La línea daría</text><text x='284' y='149' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT([Pieces lost], "#,0", USERCULTURE()) & "</text><path d='M16 157H284' stroke='%23F1E3DD'/><text x='16' y='176' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Son</text><text x='284' y='176' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT([Money lost], "#,0 €", USERCULTURE()) & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Detalle que sale al pasar el ratón por un paso o una máquina.
+	measure 'Tooltip step' =
+			VAR Subject = IF(HASONEVALUE(Machine[Machine]), SUBSTITUTE(MAX(Machine[Machine]), "&", "&amp;"), SUBSTITUTE(MAX(Step[Step]), "&", "&amp;"))
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='192' viewBox='0 0 300 192'>" & "<rect width='300' height='5' fill='%2327214F'/><text x='16' y='36' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%2327214F'>" & Subject & "</text><path d='M16 49H284' stroke='%23F1E3DD'/><text x='16' y='68' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>OEE</text><text x='284' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & SUBSTITUTE(FORMAT([OEE], "0.0%", USERCULTURE()), "%", "%25") & "</text><path d='M16 76H284' stroke='%23F1E3DD'/><text x='16' y='95' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Marca el ritmo</text><text x='284' y='95' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT([Hours] + 0, "#,0", USERCULTURE()) & " h" & "</text><path d='M16 103H284' stroke='%23F1E3DD'/><text x='16' y='122' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Espera</text><text x='284' y='122' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT([Hours waited] + 0, "0.0", USERCULTURE()) & " h" & "</text><path d='M16 130H284' stroke='%23F1E3DD'/><text x='16' y='149' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Piezas buenas</text><text x='284' y='149' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT(SUM(Production[Good]), "#,0", USERCULTURE()) & "</text><path d='M16 157H284' stroke='%23F1E3DD'/><text x='16' y='176' font-family='Segoe UI,Arial' font-size='13' fill='%23655F80'>Piezas malas</text><text x='284' y='176' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%2327214F'>" & FORMAT(SUM(Production[Made]) - SUM(Production[Good]), "#,0", USERCULTURE()) & "</text>" & "</svg>"
+		displayFolder: 6 Imágenes
+		dataCategory: ImageUrl
+
+	/// Columna vacía. Mantiene la tabla a la vista.
+	column Note
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Note
+
+	partition 'Key measures' = m
+		mode: import
+		source =
+				let
+					Source = #table(type table [Note = text], {})
+				in
+					Source
+

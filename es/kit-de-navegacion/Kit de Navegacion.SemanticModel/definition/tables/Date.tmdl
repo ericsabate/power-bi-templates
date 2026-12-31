@@ -1,0 +1,47 @@
+/// Una fila por día. Marcada como tabla de fechas.
+table Date
+	dataCategory: Time
+
+	/// Día natural.
+	column Date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+		isKey
+
+	/// Año natural.
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Year
+
+	/// De 1 a 12, para ordenar los meses.
+	column 'Month number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Month number
+
+	/// Mes del año.
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month number'
+
+	partition Date = m
+		mode: import
+		source =
+				let
+					First = #date(2024, 1, 1),
+					Last = #date(2026, 11, 30),
+					Days = Table.FromList(List.Dates(First, Duration.Days(Last - First) + 1, #duration(1, 0, 0, 0)), Splitter.SplitByNothing(), type table [Date = date]),
+					Years = Table.AddColumn(Days, "Year", each Date.Year([Date]), Int64.Type),
+					Numbers = Table.AddColumn(Years, "Month number", each Date.Month([Date]), Int64.Type),
+					Names = Table.AddColumn(Numbers, "Month", each {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}{[Month number] - 1}, type text)
+				in
+					Names
+

@@ -1,0 +1,49 @@
+/// Five places cut like a cake, to look at them from the side.
+table Slice
+
+	/// Key and display order.
+	column 'Slice key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Slice key
+
+	/// Name of the place.
+	column Slice
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Slice
+		sortByColumn: 'Slice key'
+
+	/// What you see in it.
+	column Text
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Text
+
+	/// What the zero of the chart is.
+	column Zero
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Zero
+
+	partition Slice = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Slice key" = Int64.Type, #"Slice" = text, #"Text" = text, #"Zero" = text],
+						{
+							{1, "Tonga", "The floor of the Pacific sinks under Tonga faster than anywhere else on Earth. One in three of the very deep earthquakes in the world happens in this slice.", "The dashed line is the trench, where the sea floor starts to sink"},
+							{2, "Japan", "The floor of the Pacific sinks under Japan. No camera has seen it. The earthquakes draw it, one dot at a time.", "The dashed line is the trench, where the sea floor starts to sink"},
+							{3, "Chile", "The floor of the Pacific sinks under the Andes. Between 355 and 515 km down there is not one earthquake of this size. Then they start again.", "The dashed line is the trench, where the sea floor starts to sink"},
+							{4, "Java", "The floor of the Indian Ocean sinks under Java. Between 265 and 480 km down there is not one earthquake of this size.", "The dashed line is the trench, where the sea floor starts to sink"},
+							{5, "California", "Here nothing sinks. Two plates slide past each other, side by side, so every earthquake is near the surface.", "The dashed line is the coast"}
+						}
+					)
+				in
+					Source
+

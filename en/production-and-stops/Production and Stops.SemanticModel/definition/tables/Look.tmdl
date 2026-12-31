@@ -1,0 +1,46 @@
+/// The pattern and the colour of each step, in order.
+table Look
+	isHidden
+
+	/// Order of the step.
+	column Look
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Look
+
+	/// Colour without the #.
+	column Colour
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Colour
+
+	/// Lines of the pattern, on a square of 40 by 40.
+	column Pattern
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Pattern
+
+	partition Look = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Look" = Int64.Type, #"Colour" = text, #"Pattern" = text],
+						{
+							{1, "D9A24F", "M20 11a9 9 0 1 1 0 18a9 9 0 1 1 0 -18zM0 0h11a11 11 0 0 1 -11 11zM40 0v11a11 11 0 0 1 -11 -11zM40 40h-11a11 11 0 0 1 11 -11zM0 40v-11a11 11 0 0 1 11 11z"},
+							{2, "4F9FD3", "M20 3l17 17l-17 17l-17 -17zM20 12l-8 8l8 8l8 -8zM0 0h9l-9 9zM40 0v9l-9 -9zM40 40h-9l9 -9zM0 40v-9l9 9z"},
+							{3, "1F8F86", "M20 20q0 -16 16 -16q0 16 -16 16zM20 20q16 0 16 16q-16 0 -16 -16zM20 20q0 16 -16 16q0 -16 16 -16zM20 20q-16 0 -16 -16q16 0 16 16z"},
+							{4, "4B49A8", "M20 1l4.5 14.5l14.5 4.5l-14.5 4.5l-4.5 14.5l-4.5 -14.5l-14.5 -4.5l14.5 -4.5zM0 0h10l-10 10zM40 0v10l-10 -10zM40 40h-10l10 -10zM0 40v-10l10 10z"},
+							{5, "7E8F4E", "M4 4h13v13h-13zM23 4h13v13h-13zM4 23h13v13h-13zM23 23h13v13h-13zM18 18h4v4h-4z"},
+							{6, "B0567F", "M0 0h20v20h-20zM20 20h20v20h-20z"},
+							{7, "7B6A58", "M0 14h40v12h-40zM14 0h12v40h-12z"},
+							{8, "5D7C99", "M20 4a16 16 0 1 1 0 32a16 16 0 1 1 0 -32zM20 12a8 8 0 1 0 0 16a8 8 0 1 0 0 -16z"}
+						}
+					)
+				in
+					Source
+

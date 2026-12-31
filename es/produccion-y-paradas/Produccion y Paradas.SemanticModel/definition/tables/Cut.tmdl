@@ -1,0 +1,27 @@
+/// Qué parte de una causa quitarías.
+table Cut
+
+	/// Parte de la causa que se quita.
+	column Share
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Share
+
+	partition Cut = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Share" = number],
+						{
+							{0.0},
+							{0.25},
+							{0.5},
+							{0.75},
+							{1.0}
+						}
+					)
+				in
+					Source
+

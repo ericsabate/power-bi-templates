@@ -1,0 +1,33 @@
+/// Los grupos de magnitud.
+table Strength
+
+	/// Clave y orden.
+	column 'Strength key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Strength key
+
+	/// Nombre del tramo.
+	column 'How strong'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: How strong
+		sortByColumn: 'Strength key'
+
+	partition Strength = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Strength key" = Int64.Type, #"How strong" = text],
+						{
+							{1, "5 a 6"},
+							{2, "6 a 7"},
+							{3, "7 o más"}
+						}
+					)
+				in
+					Source
+

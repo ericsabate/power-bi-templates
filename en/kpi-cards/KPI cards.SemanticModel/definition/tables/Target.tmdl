@@ -1,0 +1,73 @@
+/// The plan by month and channel. The data is invented: change this query for yours.
+table Target
+
+	/// First day of the month.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Channel of the plan.
+	column Channel
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Channel
+
+	/// Plan of the month, in euros.
+	column Amount
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Amount
+
+	partition Target = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Date" = date, #"Channel" = text, #"Amount" = Int64.Type],
+						{
+							{#date(2026, 1, 1), "Shops", 89463},
+							{#date(2026, 1, 1), "Online", 48760},
+							{#date(2026, 1, 1), "B2B", 36777},
+							{#date(2026, 2, 1), "Shops", 90053},
+							{#date(2026, 2, 1), "Online", 52676},
+							{#date(2026, 2, 1), "B2B", 37271},
+							{#date(2026, 3, 1), "Shops", 100767},
+							{#date(2026, 3, 1), "Online", 63769},
+							{#date(2026, 3, 1), "B2B", 40464},
+							{#date(2026, 4, 1), "Shops", 97646},
+							{#date(2026, 4, 1), "Online", 67525},
+							{#date(2026, 4, 1), "B2B", 39829},
+							{#date(2026, 5, 1), "Shops", 108685},
+							{#date(2026, 5, 1), "Online", 77026},
+							{#date(2026, 5, 1), "B2B", 44289},
+							{#date(2026, 6, 1), "Shops", 106744},
+							{#date(2026, 6, 1), "Online", 80303},
+							{#date(2026, 6, 1), "B2B", 42953},
+							{#date(2026, 7, 1), "Shops", 118475},
+							{#date(2026, 7, 1), "Online", 90251},
+							{#date(2026, 7, 1), "B2B", 46274},
+							{#date(2026, 8, 1), "Shops", 108244},
+							{#date(2026, 8, 1), "Online", 91991},
+							{#date(2026, 8, 1), "B2B", 44765},
+							{#date(2026, 9, 1), "Shops", 123171},
+							{#date(2026, 9, 1), "Online", 102895},
+							{#date(2026, 9, 1), "B2B", 48934},
+							{#date(2026, 10, 1), "Shops", 103821},
+							{#date(2026, 10, 1), "Online", 95719},
+							{#date(2026, 10, 1), "B2B", 40460},
+							{#date(2026, 11, 1), "Shops", 94597},
+							{#date(2026, 11, 1), "Online", 90488},
+							{#date(2026, 11, 1), "B2B", 39915},
+							{#date(2026, 12, 1), "Shops", 98334},
+							{#date(2026, 12, 1), "Online", 98597},
+							{#date(2026, 12, 1), "B2B", 38069}
+						}
+					)
+				in
+					Source
+

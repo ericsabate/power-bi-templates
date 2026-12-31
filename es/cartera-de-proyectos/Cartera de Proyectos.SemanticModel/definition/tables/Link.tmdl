@@ -1,0 +1,37 @@
+/// Qué tarea va antes de cuál.
+table Link
+	isHidden
+
+	/// Tarea que va antes.
+	column 'From key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: From key
+
+	/// Tarea que espera.
+	column 'To key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: To key
+
+	/// 0 si la tarea anterior no está en la lista o empieza más tarde.
+	column Works
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Works
+
+	partition Link = m
+		mode: import
+		source =
+				let
+					Source = Table.SelectColumns(Table.FromRecords(Schedule[Links]), {"From key", "To key", "Works"}),
+					Typed = Table.TransformColumnTypes(Source, {{"From key", Int64.Type}, {"To key", Int64.Type}, {"Works", Int64.Type}})
+				in
+					Typed
+

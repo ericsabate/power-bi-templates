@@ -1,0 +1,29 @@
+/// Applies the same time view to every measure.
+table 'Time view'
+
+	calculationGroup
+		precedence: 10
+
+		/// The selected month only.
+		calculationItem Month = SELECTEDMEASURE()
+
+		/// From January to the selected month.
+		calculationItem 'Year to date' = CALCULATE(SELECTEDMEASURE(), DATESYTD('Date'[Date]))
+
+		/// The twelve months that end in the selected month.
+		calculationItem 'Last 12 months' = CALCULATE(SELECTEDMEASURE(), DATESINPERIOD('Date'[Date], MAX('Date'[Date]), -12, MONTH))
+
+	/// How every number counts time: Month, Year to date or Last 12 months.
+	column 'Time view'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+	/// Display order.
+	column Ordinal
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordinal
+

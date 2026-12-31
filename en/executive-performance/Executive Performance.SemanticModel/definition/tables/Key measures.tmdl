@@ -1,0 +1,546 @@
+/// All the measures, in folders.
+table 'Key measures'
+
+	/// Made by Eric Sabaté Muga. Nothing depends on this measure: keep it, or delete it.
+	measure 'About this report' =
+			-- Thanks for looking inside. If you make it better, I would love to see it.
+			"Designed by Eric Sabaté Muga, linkedin.com/in/ericsabate"
+		displayFolder: 0 About
+
+	/// Net sales, after returns and discounts.
+	measure Revenue = SUM(Sales[Net sales])
+		formatString: €#,0,,.0"M"
+		displayFolder: 1 Sales
+
+	/// Budget for net sales.
+	measure 'Revenue budget' = SUM(Sales[Budget sales])
+		formatString: €#,0,,.0"M"
+		displayFolder: 1 Sales
+
+	/// Revenue in the same period of the previous year.
+	measure 'Revenue last year' = CALCULATE([Revenue], SAMEPERIODLASTYEAR('Date'[Date]))
+		formatString: €#,0,,.0"M"
+		displayFolder: 1 Sales
+
+	/// Revenue divided by budget, minus one.
+	measure 'Revenue vs budget %' = DIVIDE([Revenue] - [Revenue budget], [Revenue budget])
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 1 Sales
+
+	/// Revenue compared with the same period last year.
+	measure 'Revenue growth %' = DIVIDE([Revenue] - [Revenue last year], [Revenue last year])
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 1 Sales
+
+	/// Purchase cost of the goods sold.
+	measure 'Cost of goods' = SUM(Sales[Cost of goods sold])
+		formatString: €#,0,,.0"M"
+		displayFolder: 2 Margin
+
+	/// Revenue minus cost of goods.
+	measure 'Gross profit' = [Revenue] - [Cost of goods]
+		formatString: €#,0,,.0"M"
+		displayFolder: 2 Margin
+
+	/// Gross profit divided by revenue.
+	measure 'Gross margin %' = DIVIDE([Gross profit], [Revenue])
+		formatString: 0.0%
+		displayFolder: 2 Margin
+
+	/// Where the margin axis of the chart starts: a little under the lowest product, so that none is left out.
+	measure 'Margin axis start' =
+			VAR Items = CALCULATETABLE(ADDCOLUMNS(VALUES(Product[Product]), "@margin", [Gross margin %]), REMOVEFILTERS(Product))
+			VAR Lowest = MINX(Items, [@margin])
+			VAR Highest = MAXX(Items, [@margin])
+			RETURN
+			    IF(NOT ISBLANK(Lowest), Lowest - MAX(0.02, 0.15 * (Highest - Lowest)))
+		formatString: 0.0%
+		displayFolder: 2 Margin
+
+	/// Where the margin axis of the chart ends: a little over the highest product.
+	measure 'Margin axis end' =
+			VAR Items = CALCULATETABLE(ADDCOLUMNS(VALUES(Product[Product]), "@margin", [Gross margin %]), REMOVEFILTERS(Product))
+			VAR Lowest = MINX(Items, [@margin])
+			VAR Highest = MAXX(Items, [@margin])
+			RETURN
+			    IF(NOT ISBLANK(Highest), Highest + MAX(0.02, 0.15 * (Highest - Lowest)))
+		formatString: 0.0%
+		displayFolder: 2 Margin
+
+	/// Budgeted gross profit divided by budgeted revenue.
+	measure 'Gross margin budget %' = DIVIDE([Revenue budget] - SUM(Sales[Budget cost]), [Revenue budget])
+		formatString: 0.0%
+		displayFolder: 2 Margin
+
+	/// Gross margin in the same period last year.
+	measure 'Gross margin last year %' = CALCULATE([Gross margin %], SAMEPERIODLASTYEAR('Date'[Date]))
+		formatString: 0.0%
+		displayFolder: 2 Margin
+
+	/// Payroll, rent, marketing, logistics and admin. Blank by product, because costs are not booked per product.
+	measure 'Operating costs' = IF(NOT ISCROSSFILTERED(Product), SUM(Costs[Cost]))
+		formatString: €#,0,,.0"M"
+		displayFolder: 3 Result
+
+	/// Budget for operating costs.
+	measure 'Operating costs budget' = IF(NOT ISCROSSFILTERED(Product), SUM(Costs[Budget cost]))
+		formatString: €#,0,,.0"M"
+		displayFolder: 3 Result
+
+	/// Operating costs in the same period last year.
+	measure 'Operating costs last year' = CALCULATE([Operating costs], SAMEPERIODLASTYEAR('Date'[Date]))
+		formatString: €#,0,,.0"M"
+		displayFolder: 3 Result
+
+	/// Gross profit minus operating costs.
+	measure 'Operating profit' = IF(NOT ISCROSSFILTERED(Product), [Gross profit] - [Operating costs])
+		formatString: €#,0,,.0"M"
+		displayFolder: 3 Result
+
+	/// Budgeted gross profit minus budgeted operating costs.
+	measure 'Operating profit budget' = IF(NOT ISCROSSFILTERED(Product), [Revenue budget] - SUM(Sales[Budget cost]) - [Operating costs budget])
+		formatString: €#,0,,.0"M"
+		displayFolder: 3 Result
+
+	/// Operating profit in the same period last year.
+	measure 'Operating profit last year' = CALCULATE([Operating profit], SAMEPERIODLASTYEAR('Date'[Date]))
+		formatString: €#,0,,.0"M"
+		displayFolder: 3 Result
+
+	/// Actual amount of the statement line on the row, in thousands. Costs are negative. Shows operating profit when no single line is selected.
+	measure 'Statement actual' =
+			VAR LineKey = SELECTEDVALUE('Statement'[Line key], "OP")
+			RETURN
+			    SWITCH(
+			        LineKey,
+			        "REV", [Revenue],
+			        "COGS", -[Cost of goods],
+			        "GP", [Gross profit],
+			        "OP", [Operating profit],
+			        -- any other line is an account of the Costs table
+			        -CALCULATE([Operating costs], Costs[Account key] = LineKey)
+			    )
+		formatString: #,0,
+		displayFolder: 4 Statement
+
+	/// Budget of the statement line on the row, in thousands. Costs are negative.
+	measure 'Statement budget' =
+			VAR LineKey = SELECTEDVALUE('Statement'[Line key], "OP")
+			RETURN
+			    SWITCH(
+			        LineKey,
+			        "REV", [Revenue budget],
+			        "COGS", -SUM(Sales[Budget cost]),
+			        "GP", [Revenue budget] - SUM(Sales[Budget cost]),
+			        "OP", [Operating profit budget],
+			        -CALCULATE([Operating costs budget], Costs[Account key] = LineKey)
+			    )
+		formatString: #,0,
+		displayFolder: 4 Statement
+
+	/// Statement line in the same period last year, in thousands.
+	measure 'Statement last year' = CALCULATE([Statement actual], SAMEPERIODLASTYEAR('Date'[Date]))
+		formatString: #,0,
+		displayFolder: 4 Statement
+
+	/// Effect on profit against budget, in thousands. Positive is always good: more sales or less cost.
+	measure 'Statement gap' = [Statement actual] - [Statement budget]
+		formatString: +#,0,;-#,0,;0
+		displayFolder: 4 Statement
+
+	/// Size of the line compared with revenue.
+	measure 'Statement % of revenue' = DIVIDE(ABS([Statement actual]), [Revenue])
+		formatString: 0.0%
+		displayFolder: 4 Statement
+
+	/// Gap against budget for detail lines only, so a bridge does not count subtotals twice.
+	measure 'Gap by line' = SUMX(FILTER('Statement', 'Statement'[Kind] = "Line"), [Statement gap])
+		formatString: +#,0,;-#,0,;0
+		displayFolder: 4 Statement
+
+	/// Where the axis of the bridge starts: a little under its lowest step, so that its number fits.
+	measure 'Bridge axis start' =
+			VAR Lines = ADDCOLUMNS(FILTER(ALL('Statement'), 'Statement'[Kind] = "Line"), "@Gap", CALCULATE([Statement gap]))
+			VAR Steps = ADDCOLUMNS(Lines, "@Level", VAR Here = 'Statement'[Order] RETURN SUMX(FILTER(Lines, 'Statement'[Order] <= Here), [@Gap]))
+			VAR Lowest = MIN(0, MINX(Steps, [@Level]))
+			VAR Highest = MAX(0, MAXX(Steps, [@Level]))
+			RETURN
+			    IF(Highest > Lowest, Lowest - 0.25 * (Highest - Lowest))
+		formatString: #,0
+		displayFolder: 4 Statement
+
+	/// Where the axis of the bridge ends: a little over its highest step.
+	measure 'Bridge axis end' =
+			VAR Lines = ADDCOLUMNS(FILTER(ALL('Statement'), 'Statement'[Kind] = "Line"), "@Gap", CALCULATE([Statement gap]))
+			VAR Steps = ADDCOLUMNS(Lines, "@Level", VAR Here = 'Statement'[Order] RETURN SUMX(FILTER(Lines, 'Statement'[Order] <= Here), [@Gap]))
+			VAR Lowest = MIN(0, MINX(Steps, [@Level]))
+			VAR Highest = MAX(0, MAXX(Steps, [@Level]))
+			RETURN
+			    IF(Highest > Lowest, Highest + 0.25 * (Highest - Lowest))
+		formatString: #,0
+		displayFolder: 4 Statement
+
+	/// One sentence with the result of the period on screen.
+	measure Headline =
+			VAR Gap = [Operating profit] - [Operating profit budget]
+			VAR Growth = DIVIDE([Operating profit] - [Operating profit last year], ABS([Operating profit last year]))
+			RETURN
+			    -- eric: say the result first, the page explains it after
+			    "Profit is " & FORMAT(ABS(Gap), "€#,0,\K", USERCULTURE()) & IF(Gap >= 0, " above", " below") & " budget, " & IF(Growth >= 0, "up ", "down ") & FORMAT(ABS(Growth), "0%", USERCULTURE()) & " on last year"
+		displayFolder: 5 Words
+
+	/// The best and the worst line of the period against budget.
+	measure Reason =
+			VAR Lines = ADDCOLUMNS(FILTER(ALL('Statement'), 'Statement'[Kind] = "Line"), "@Gap", CALCULATE([Statement gap]))
+			VAR Best = TOPN(1, Lines, [@Gap], DESC)
+			VAR Worst = TOPN(1, Lines, [@Gap], ASC)
+			RETURN
+			    "Biggest help: " & MAXX(Best, 'Statement'[Line]) & ", " & FORMAT(MAXX(Best, [@Gap]), "€#,0,\K", USERCULTURE()) & " better than budget. Biggest drag: " & MAXX(Worst, 'Statement'[Line]) & ", " & FORMAT(ABS(MAXX(Worst, [@Gap])), "€#,0,\K", USERCULTURE()) & " worse."
+		displayFolder: 5 Words
+
+	/// How many products grow and how many lose margin points.
+	measure 'Product note' =
+			VAR Items = ADDCOLUMNS(VALUES(Product[Product]), "@Growth", [Revenue growth %], "@Margin", [Gross margin %] - [Gross margin last year %])
+			VAR Down = COUNTROWS(FILTER(Items, [@Growth] < 0)) + 0
+			VAR Thin = COUNTROWS(FILTER(Items, [@Margin] < -0.02)) + 0
+			RETURN
+			    COUNTROWS(Items) - Down & " of " & COUNTROWS(Items) & " products grow. " & Thin & " lost more than 2 margin points."
+		displayFolder: 5 Words
+
+	/// The month and time view on screen.
+	measure Period =
+			VAR LastDay = MAX('Date'[Date])
+			RETURN
+			    FORMAT(LastDay, "mmm yyyy") & ", " & LOWER(SELECTEDVALUE('Time view'[Time view], "Month"))
+		displayFolder: 5 Words
+
+	/// The last month of the data. It is at the foot of the menu.
+	measure 'Data until' = "Data until " & FORMAT(CALCULATE(MAX('Date'[Date]), REMOVEFILTERS()), "mmm yyyy")
+		displayFolder: 5 Words
+
+	/// Image for the revenue card: gap to budget, change on last year and months.
+	measure 'Card revenue' =
+			VAR ThisYear = MAX('Date'[Year])
+			VAR Chosen = MAX('Date'[Month number])
+			VAR Months = CALCULATETABLE(ADDCOLUMNS(VALUES('Date'[Month number]), "@v", [Revenue]), REMOVEFILTERS('Date'), 'Date'[Year] = ThisYear)
+			VAR Known = FILTER(Months, NOT ISBLANK([@v]))
+			VAR Low = MINX(Known, [@v])
+			VAR High = MAXX(Known, [@v])
+			VAR Gap = DIVIDE([Revenue] - [Revenue budget], ABS([Revenue budget]))
+			VAR Yoy = DIVIDE([Revenue] - [Revenue last year], ABS([Revenue last year]))
+			VAR Tone = IF(Gap * 1 >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 10L6.5 0L13 10z", "M0 0L6.5 10L13 0z")
+			VAR Shapes = CONCATENATEX(Known, VAR Size = MAX(6, ROUND(DIVIDE([@v], High) * 106, 0)) RETURN "<rect x='" & ROUND(('Date'[Month number] - 1) * 30.0 + 3, 0) & "' y='" & 190 - Size & "' width='21' height='" & Size & "' rx='7' fill='" & IF('Date'[Month number] = Chosen, "%230E7A5A", "%23C9D8D1") & "'/>", "", 'Date'[Month number])
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='194' viewBox='0 0 360 194'>" & "<rect width='110' height='38' rx='19' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(15 14)' fill='" & Tone & "'/><text x='36' y='26' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='20' fill='" & Tone & "'>" & FORMAT(ABS(Gap) * 100, "0.0", USERCULTURE()) & "%25" & "</text><text x='120' y='26' font-family='Segoe UI,Arial' font-size='19' fill='%2355655E'>vs budget</text><text x='0' y='66' font-family='Segoe UI,Arial' font-size='19' fill='%2355655E'>" & IF(Yoy >= 0, "+", "-") & FORMAT(ABS(Yoy) * 100, "0.0", USERCULTURE()) & "%25" & " vs last year</text>" & Shapes & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Image for the gross margin card.
+	measure 'Card margin' =
+			VAR ThisYear = MAX('Date'[Year])
+			VAR Chosen = MAX('Date'[Month number])
+			VAR Months = CALCULATETABLE(ADDCOLUMNS(VALUES('Date'[Month number]), "@v", [Gross margin %]), REMOVEFILTERS('Date'), 'Date'[Year] = ThisYear)
+			VAR Known = FILTER(Months, NOT ISBLANK([@v]))
+			VAR Low = MINX(Known, [@v])
+			VAR High = MAXX(Known, [@v])
+			VAR Gap = [Gross margin %] - [Gross margin budget %]
+			VAR Yoy = [Gross margin %] - [Gross margin last year %]
+			VAR Tone = IF(Gap * 1 >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 10L6.5 0L13 10z", "M0 0L6.5 10L13 0z")
+			VAR Placed = ADDCOLUMNS(Known, "@x", ROUND(8 + ('Date'[Month number] - 1) * 31.27, 0), "@y", ROUND(176 - DIVIDE([@v] - Low, High - Low, 0.5) * 82, 0))
+			VAR Trace = CONCATENATEX(Placed, [@x] & "," & [@y], " ", 'Date'[Month number])
+			VAR DotX = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@x])
+			VAR DotY = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@y])
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='194' viewBox='0 0 360 194'>" & "<rect width='118' height='38' rx='19' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(15 14)' fill='" & Tone & "'/><text x='36' y='26' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='20' fill='" & Tone & "'>" & FORMAT(ABS(Gap) * 100, "0.0", USERCULTURE()) & " pp" & "</text><text x='128' y='26' font-family='Segoe UI,Arial' font-size='19' fill='%2355655E'>vs budget</text><text x='0' y='66' font-family='Segoe UI,Arial' font-size='19' fill='%2355655E'>" & IF(Yoy >= 0, "+", "-") & FORMAT(ABS(Yoy) * 100, "0.0", USERCULTURE()) & " pp" & " vs last year</text>" & "<path d='M0 191H360' stroke='%23E2E9E5' stroke-width='2'/><polyline points='" & Trace & "' fill='none' stroke='%230E7A5A' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='" & DotX & "' cy='" & DotY & "' r='13' fill='%230E7A5A' fill-opacity='.18'/><circle cx='" & DotX & "' cy='" & DotY & "' r='7' fill='%230E7A5A'/>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Image for the operating costs card. Lower is better.
+	measure 'Card costs' =
+			VAR ThisYear = MAX('Date'[Year])
+			VAR Chosen = MAX('Date'[Month number])
+			VAR Months = CALCULATETABLE(ADDCOLUMNS(VALUES('Date'[Month number]), "@v", [Operating costs]), REMOVEFILTERS('Date'), 'Date'[Year] = ThisYear)
+			VAR Known = FILTER(Months, NOT ISBLANK([@v]))
+			VAR Low = MINX(Known, [@v])
+			VAR High = MAXX(Known, [@v])
+			VAR Gap = DIVIDE([Operating costs] - [Operating costs budget], ABS([Operating costs budget]))
+			VAR Yoy = DIVIDE([Operating costs] - [Operating costs last year], ABS([Operating costs last year]))
+			VAR Tone = IF(Gap * -1 >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 10L6.5 0L13 10z", "M0 0L6.5 10L13 0z")
+			VAR Shapes = CONCATENATEX(Known, VAR Size = MAX(6, ROUND(DIVIDE([@v], High) * 106, 0)) RETURN "<rect x='" & ROUND(('Date'[Month number] - 1) * 30.0 + 3, 0) & "' y='" & 190 - Size & "' width='21' height='" & Size & "' rx='7' fill='" & IF('Date'[Month number] = Chosen, "%230E7A5A", "%23C9D8D1") & "'/>", "", 'Date'[Month number])
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='194' viewBox='0 0 360 194'>" & "<rect width='110' height='38' rx='19' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(15 14)' fill='" & Tone & "'/><text x='36' y='26' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='20' fill='" & Tone & "'>" & FORMAT(ABS(Gap) * 100, "0.0", USERCULTURE()) & "%25" & "</text><text x='120' y='26' font-family='Segoe UI,Arial' font-size='19' fill='%2355655E'>vs budget</text><text x='0' y='66' font-family='Segoe UI,Arial' font-size='19' fill='%2355655E'>" & IF(Yoy >= 0, "+", "-") & FORMAT(ABS(Yoy) * 100, "0.0", USERCULTURE()) & "%25" & " vs last year</text>" & Shapes & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Image for the main card: operating profit by month against budget.
+	measure 'Card profit' =
+			VAR ThisYear = MAX('Date'[Year])
+			VAR Chosen = MAX('Date'[Month number])
+			VAR Months = CALCULATETABLE(ADDCOLUMNS(VALUES('Date'[Month number]), "@v", [Operating profit], "@b", [Operating profit budget], "@n", UPPER(LEFT(CALCULATE(MAX('Date'[Month])), 1))), REMOVEFILTERS('Date'), 'Date'[Year] = ThisYear)
+			VAR Known = FILTER(Months, NOT ISBLANK([@v]))
+			VAR Low = MIN(MINX(Known, [@v]), MINX(Known, [@b]))
+			VAR High = MAX(MAXX(Known, [@v]), MAXX(Known, [@b]))
+			VAR Placed = ADDCOLUMNS(Known, "@x", ROUND(16 + ('Date'[Month number] - 1) * 49.8, 0), "@y", ROUND(136 - DIVIDE([@v] - Low, High - Low, 0.5) * 82, 0), "@t", ROUND(136 - DIVIDE([@b] - Low, High - Low, 0.5) * 82, 0))
+			VAR Trace = CONCATENATEX(Placed, [@x] & "," & [@y], " ", 'Date'[Month number])
+			VAR Plan = CONCATENATEX(Placed, [@x] & "," & [@t], " ", 'Date'[Month number])
+			VAR Initials = CONCATENATEX(Months, "<text x='" & ROUND(16 + ('Date'[Month number] - 1) * 49.8, 0) & "' y='166' text-anchor='middle' font-family='Segoe UI,Arial' font-size='18' fill='%23FFFFFF' fill-opacity='" & IF('Date'[Month number] = Chosen, "1", ".6") & "'>" & [@n] & "</text>", "", 'Date'[Month number])
+			VAR EndX = MAXX(Placed, [@x])
+			VAR DotX = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@x])
+			VAR DotY = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@y])
+			VAR Gap = DIVIDE([Operating profit] - [Operating profit budget], ABS([Operating profit budget]))
+			VAR Yoy = DIVIDE([Operating profit] - [Operating profit last year], ABS([Operating profit last year]))
+			VAR Tone = IF(Gap * 1 >= 0, "%237FE0BC", "%23FFB08A")
+			VAR Arrow = IF(Gap >= 0, "M0 10L6.5 0L13 10z", "M0 0L6.5 10L13 0z")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='580' height='172' viewBox='0 0 580 172'>" & "<rect width='110' height='38' rx='19' fill='" & Tone & "' fill-opacity='.2'/><path d='" & Arrow & "' transform='translate(15 14)' fill='" & Tone & "'/><text x='36' y='26' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='20' fill='" & Tone & "'>" & FORMAT(ABS(Gap) * 100, "0.0", USERCULTURE()) & "%25" & "</text><text x='120' y='26' font-family='Segoe UI,Arial' font-size='19' fill='%23FFFFFF' fill-opacity='.82'>vs budget</text><text x='575' y='26' text-anchor='end' font-family='Segoe UI,Arial' font-size='19' fill='%23FFFFFF' fill-opacity='.82'>" & IF(Yoy >= 0, "+", "-") & FORMAT(ABS(Yoy) * 100, "0.0", USERCULTURE()) & "%25" & " vs last year</text>" & "<defs><linearGradient id='a' x2='0' y2='1'><stop stop-color='%237FE0BC' stop-opacity='.5'/><stop offset='1' stop-color='%237FE0BC' stop-opacity='0'/></linearGradient></defs><polygon points='16,144 " & Trace & " " & EndX & ",144' fill='url(%23a)'/><polyline points='" & Plan & "' fill='none' stroke='%23FFFFFF' stroke-opacity='.55' stroke-width='2.5' stroke-dasharray='3 8' stroke-linecap='round'/><polyline points='" & Trace & "' pathLength='1' fill='none' stroke='%237FE0BC' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='" & DotX & "' cy='" & DotY & "' r='15' fill='%237FE0BC' fill-opacity='.25'/><circle cx='" & DotX & "' cy='" & DotY & "' r='7.5' fill='%237FE0BC'/>" & Initials & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Sparkline of monthly revenue in the selected year.
+	measure 'Revenue trend' =
+			VAR ThisYear = MAX('Date'[Year])
+			VAR Chosen = MAX('Date'[Month number])
+			VAR Months = CALCULATETABLE(ADDCOLUMNS(VALUES('Date'[Month number]), "@v", [Revenue]), REMOVEFILTERS('Date'), 'Date'[Year] = ThisYear)
+			VAR Known = FILTER(Months, NOT ISBLANK([@v]))
+			VAR Low = MINX(Known, [@v])
+			VAR High = MAXX(Known, [@v])
+			VAR Placed = ADDCOLUMNS(Known, "@x", ROUND(8 + ('Date'[Month number] - 1) * 10.36, 0), "@y", ROUND(32 - DIVIDE([@v] - Low, High - Low, 0.5) * 26, 0))
+			VAR Trace = CONCATENATEX(Placed, [@x] & "," & [@y], " ", 'Date'[Month number])
+			VAR DotX = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@x])
+			VAR DotY = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@y])
+			RETURN
+			    IF(COUNTROWS(Known) > 1, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='40' viewBox='0 0 220 40'>" & "<polyline points='" & Trace & "' fill='none' stroke='%2355655E' stroke-opacity='.75' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><circle cx='" & DotX & "' cy='" & DotY & "' r='5.5' fill='%230E7A5A'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Sparkline of the statement line in the selected year.
+	measure 'Statement trend' =
+			VAR ThisYear = MAX('Date'[Year])
+			VAR Chosen = MAX('Date'[Month number])
+			VAR Months = CALCULATETABLE(ADDCOLUMNS(VALUES('Date'[Month number]), "@v", [Statement actual]), REMOVEFILTERS('Date'), 'Date'[Year] = ThisYear)
+			VAR Known = FILTER(Months, NOT ISBLANK([@v]))
+			VAR Low = MINX(Known, [@v])
+			VAR High = MAXX(Known, [@v])
+			VAR Placed = ADDCOLUMNS(Known, "@x", ROUND(8 + ('Date'[Month number] - 1) * 10.36, 0), "@y", ROUND(32 - DIVIDE([@v] - Low, High - Low, 0.5) * 26, 0))
+			VAR Trace = CONCATENATEX(Placed, [@x] & "," & [@y], " ", 'Date'[Month number])
+			VAR DotX = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@x])
+			VAR DotY = MAXX(FILTER(Placed, 'Date'[Month number] = Chosen), [@y])
+			RETURN
+			    IF(COUNTROWS(Known) > 1, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='40' viewBox='0 0 220 40'>" & "<polyline points='" & Trace & "' fill='none' stroke='%2355655E' stroke-opacity='.75' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><circle cx='" & DotX & "' cy='" & DotY & "' r='5.5' fill='%230E7A5A'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Bar with the effect on profit against budget.
+	measure 'Statement gap bar' =
+			VAR Gap = [Statement gap]
+			VAR Largest = MAXX(ALLSELECTED('Statement'), ABS([Statement gap]))
+			VAR Size = MAX(4, ROUND(DIVIDE(ABS(Gap), Largest) * 58, 0))
+			VAR Tone = IF(Gap >= 0, "%230E7A5A", "%23C24A17")
+			VAR Words = IF(Gap > 0, "+", IF(Gap < 0, "-")) & SUBSTITUTE(FORMAT(ABS(Gap), "#,0,", USERCULTURE()), "%", "%25")
+			RETURN
+			    IF(NOT ISBLANK(Gap), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='40' viewBox='0 0 300 40'>" & "<path d='M140 2V38' stroke='%23C9D8D1' stroke-width='2'/><rect x='" & IF(Gap >= 0, 140 + 4, 140 - 4 - Size) & "' y='10' width='" & Size & "' height='20' rx='" & MIN(8, INT(Size / 2)) & "' fill='" & Tone & "'/><text x='" & IF(Gap >= 0, 140 + 14 + Size, 140 - 14 - Size) & "' y='27' text-anchor='" & IF(Gap >= 0, "start", "end") & "' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='23' fill='" & Tone & "'>" & Words & "</text>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Revenue by channel with a tick at the budget.
+	measure 'Channel bar' =
+			VAR Longest = MAXX(ALLSELECTED(Channel[Channel]), MAX([Revenue], [Revenue budget])) * 1.04
+			VAR Size = MAX(14, ROUND(DIVIDE([Revenue], Longest) * 220, 0))
+			VAR Tick = ROUND(DIVIDE([Revenue budget], Longest) * 220, 0)
+			RETURN
+			    IF(NOT ISBLANK([Revenue]), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='40' viewBox='0 0 220 40'>" & "<rect y='11' width='220' height='18' rx='9' fill='%23E7F2ED'/><rect y='11' width='" & Size & "' height='18' rx='9' fill='%230E7A5A'/><rect x='" & Tick - 2 & "' y='4' width='4' height='32' rx='2' fill='%2310201A' stroke='%23FFFFFF' stroke-width='1.5'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Pill with revenue against budget.
+	measure 'Budget pill' =
+			VAR Gap = [Revenue vs budget %]
+			VAR Tone = IF(Gap >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 9L6 0L12 9z", "M0 0L6 9L12 0z")
+			VAR Words = SUBSTITUTE(FORMAT(ABS(Gap), "0.0%", USERCULTURE()), "%", "%25")
+			RETURN
+			    IF(NOT ISBLANK(Gap), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='40' viewBox='0 0 220 40'>" & "<rect x='0' y='3' width='110' height='34' rx='17' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(13 15.5)' fill='" & Tone & "'/><text x='97' y='26' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='20' fill='" & Tone & "'>" & Words & "</text>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Pill with revenue growth on last year.
+	measure 'Growth pill' =
+			VAR Gap = [Revenue growth %]
+			VAR Tone = IF(Gap >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 9L6 0L12 9z", "M0 0L6 9L12 0z")
+			VAR Words = SUBSTITUTE(FORMAT(ABS(Gap), "0.0%", USERCULTURE()), "%", "%25")
+			RETURN
+			    IF(NOT ISBLANK(Gap), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='40' viewBox='0 0 220 40'>" & "<rect x='0' y='3' width='110' height='34' rx='17' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(13 15.5)' fill='" & Tone & "'/><text x='97' y='26' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='20' fill='" & Tone & "'>" & Words & "</text>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Revenue by product with a tick at the budget.
+	measure 'Product bar' =
+			VAR Longest = MAXX(ALLSELECTED(Product[Product], Product[Category], Product[Category image]), MAX([Revenue], [Revenue budget])) * 1.04
+			VAR Size = MAX(14, ROUND(DIVIDE([Revenue], Longest) * 220, 0))
+			VAR Tick = ROUND(DIVIDE([Revenue budget], Longest) * 220, 0)
+			RETURN
+			    IF(NOT ISBLANK([Revenue]), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='40' viewBox='0 0 220 40'>" & "<rect y='11' width='220' height='18' rx='9' fill='%23E7F2ED'/><rect y='11' width='" & Size & "' height='18' rx='9' fill='%230E7A5A'/><rect x='" & Tick - 2 & "' y='4' width='4' height='32' rx='2' fill='%2310201A' stroke='%23FFFFFF' stroke-width='1.5'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Small photo of the category, for tables.
+	measure Thumbnail =
+			VAR Photo = MAX(Product[Category image])
+			RETURN
+			    IF(NOT ISBLANK(Photo), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='40' viewBox='0 0 220 40'>" & "<defs><clipPath id='c'><rect y='1' width='54' height='38' rx='9'/></clipPath></defs><image href='" & Photo & "' y='1' width='54' height='38' preserveAspectRatio='xMidYMid slice' clip-path='url(%23c)'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Revenue of the latest month with data, to highlight it in a chart by month.
+	measure 'Revenue latest month' =
+			VAR Latest = CALCULATE(MAX(Sales[Date]), REMOVEFILTERS('Date'), VALUES('Date'[Year]))
+			RETURN
+			    IF(MONTH(Latest) = MAX('Date'[Month number]), [Revenue])
+		formatString: €#,0,,.0"M"
+		displayFolder: 1 Sales
+
+	/// Revenue of every month except the latest one.
+	measure 'Revenue other months' = IF(ISBLANK([Revenue latest month]), [Revenue])
+		formatString: €#,0,,.0"M"
+		displayFolder: 1 Sales
+
+	/// Statement line in the latest month with data, to highlight it.
+	measure 'Statement latest month' = IF(NOT ISBLANK([Revenue latest month]), [Statement actual])
+		formatString: #,0,
+		displayFolder: 4 Statement
+
+	/// Statement line in every month except the latest one.
+	measure 'Statement other months' = IF(ISBLANK([Revenue latest month]), [Statement actual])
+		formatString: #,0,
+		displayFolder: 4 Statement
+
+	/// Photo of the selected category, or of the best seller when nothing is selected.
+	measure Photo =
+			VAR Photo = CALCULATE(MAX(Product[Category image]), TOPN(1, VALUES(Product[Category]), [Revenue], DESC))
+			RETURN
+			    IF(NOT ISBLANK(Photo), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='396' height='264' viewBox='0 0 396 264'>" & "<defs><clipPath id='c'><rect x='0' y='0' width='396' height='264' rx='18'/></clipPath></defs><image href='" & Photo & "' x='0' y='0' width='396' height='264' preserveAspectRatio='xMidYMid slice' clip-path='url(%23c)'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Photo of the category with round corners, for the buttons.
+	measure 'Category photo' =
+			VAR Photo = MAX(Product[Category image])
+			RETURN
+			    IF(NOT ISBLANK(Photo), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='112' height='106' viewBox='0 0 112 106'>" & "<defs><clipPath id='c'><rect x='0' y='0' width='112' height='106' rx='10'/></clipPath></defs><image href='" & Photo & "' x='0' y='0' width='112' height='106' preserveAspectRatio='xMidYMid slice' clip-path='url(%23c)'/>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Name shown on the photo.
+	measure 'Photo title' =
+			VAR Best = MAXX(TOPN(1, VALUES(Product[Category]), [Revenue], DESC), Product[Category])
+			RETURN
+			    IF(HASONEVALUE(Product[Category]), Best, "Best seller: " & Best)
+		displayFolder: 5 Words
+
+	/// Revenue of the category on the photo.
+	measure 'Photo revenue' =
+			VAR Best = TOPN(1, VALUES(Product[Category]), [Revenue], DESC)
+			RETURN
+			    CALCULATE([Revenue], Best)
+		formatString: €#,0,,.0"M"
+		displayFolder: 1 Sales
+
+	/// Name of the statement line on screen.
+	measure 'Statement title' = SELECTEDVALUE('Statement'[Line], "Operating profit")
+		displayFolder: 5 Words
+
+	/// Statement line that helps profit the most against budget.
+	measure 'Best line' = MAXX(TOPN(1, FILTER(ALL('Statement'), 'Statement'[Kind] = "Line"), [Statement gap], DESC), 'Statement'[Line])
+		displayFolder: 5 Words
+
+	/// Effect on profit of the best line.
+	measure 'Best gap' = MAXX(FILTER(ALL('Statement'), 'Statement'[Kind] = "Line"), [Statement gap])
+		formatString: +€#,0,.0"K";-€#,0,.0"K"
+		displayFolder: 4 Statement
+
+	/// Statement line that hurts profit the most against budget.
+	measure 'Worst line' = MAXX(TOPN(1, FILTER(ALL('Statement'), 'Statement'[Kind] = "Line"), [Statement gap], ASC), 'Statement'[Line])
+		displayFolder: 5 Words
+
+	/// Effect on profit of the worst line.
+	measure 'Worst gap' = MINX(FILTER(ALL('Statement'), 'Statement'[Kind] = "Line"), [Statement gap])
+		formatString: +€#,0,.0"K";-€#,0,.0"K"
+		displayFolder: 4 Statement
+
+	/// Small report shown when the pointer is on a month: revenue, budget and last year.
+	measure 'Tooltip month' =
+			VAR Subject = MAX('Date'[Month]) & " " & MAX('Date'[Year])
+			VAR Real = [Revenue]
+			VAR Plan = [Revenue budget]
+			VAR Prior = [Revenue last year]
+			VAR Longest = MAX(MAX(ABS(Real), ABS(Plan)), ABS(Prior))
+			VAR Gap = DIVIDE(Real - Plan, ABS(Plan))
+			VAR Tone = IF(Gap * 1 >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 8L5 0L10 8z", "M0 0L5 8L10 0z")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='188' viewBox='0 0 300 188'>" & "<text x='18' y='32' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='14' fill='%2310201A'>" & SUBSTITUTE(Subject, "&", "&amp;") & "</text><text x='18' y='72' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='29' fill='%2310201A'>" & FORMAT(Real, "€#,0,,.0\M", USERCULTURE()) & "</text><rect x='196' y='50' width='86' height='26' rx='13' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(207 59)' fill='" & Tone & "'/><text x='271' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='" & Tone & "'>" & FORMAT(ABS(Gap) * 100, "0.0", USERCULTURE()) & "%25" & "</text><text x='18' y='110' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Actual</text><rect x='92' y='100' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='100' width='" & MAX(6, ROUND(DIVIDE(ABS(Real), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%230E7A5A'/><text x='282' y='110' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Real, "€#,0,,.0\M", USERCULTURE()) & "</text><text x='18' y='136' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Budget</text><rect x='92' y='126' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='126' width='" & MAX(6, ROUND(DIVIDE(ABS(Plan), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%2355655E'/><text x='282' y='136' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Plan, "€#,0,,.0\M", USERCULTURE()) & "</text><text x='18' y='162' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Last year</text><rect x='92' y='152' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='152' width='" & MAX(6, ROUND(DIVIDE(ABS(Prior), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%23C9D8D1'/><text x='282' y='162' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Prior, "€#,0,,.0\M", USERCULTURE()) & "</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Small report shown when the pointer is on a channel, a region or a product.
+	measure 'Tooltip item' =
+			VAR Subject = 
+			    VAR ProductName = SELECTEDVALUE(Product[Product], SELECTEDVALUE(Product[Category]))
+			    VAR RegionName = SELECTEDVALUE(Region[Region])
+			    VAR ChannelName = SELECTEDVALUE(Channel[Channel])
+			    RETURN ProductName & IF(ProductName <> "" && ChannelName & RegionName <> "", ", ") & ChannelName & IF(ChannelName <> "" && RegionName <> "", ", ") & RegionName
+			VAR Real = [Revenue]
+			VAR Plan = [Revenue budget]
+			VAR Prior = [Revenue last year]
+			VAR Longest = MAX(MAX(ABS(Real), ABS(Plan)), ABS(Prior))
+			VAR Gap = DIVIDE(Real - Plan, ABS(Plan))
+			VAR Tone = IF(Gap * 1 >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 8L5 0L10 8z", "M0 0L5 8L10 0z")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='188' viewBox='0 0 300 188'>" & "<text x='18' y='32' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='14' fill='%2310201A'>" & SUBSTITUTE(Subject, "&", "&amp;") & "</text><text x='18' y='72' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='29' fill='%2310201A'>" & FORMAT(Real, "€#,0,,.0\M", USERCULTURE()) & "</text><rect x='196' y='50' width='86' height='26' rx='13' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(207 59)' fill='" & Tone & "'/><text x='271' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='" & Tone & "'>" & FORMAT(ABS(Gap) * 100, "0.0", USERCULTURE()) & "%25" & "</text><text x='18' y='110' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Actual</text><rect x='92' y='100' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='100' width='" & MAX(6, ROUND(DIVIDE(ABS(Real), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%230E7A5A'/><text x='282' y='110' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Real, "€#,0,,.0\M", USERCULTURE()) & "</text><text x='18' y='136' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Budget</text><rect x='92' y='126' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='126' width='" & MAX(6, ROUND(DIVIDE(ABS(Plan), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%2355655E'/><text x='282' y='136' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Plan, "€#,0,,.0\M", USERCULTURE()) & "</text><text x='18' y='162' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Last year</text><rect x='92' y='152' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='152' width='" & MAX(6, ROUND(DIVIDE(ABS(Prior), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%23C9D8D1'/><text x='282' y='162' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Prior, "€#,0,,.0\M", USERCULTURE()) & "</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Small report shown when the pointer is on a month of a statement line.
+	measure 'Tooltip line' =
+			VAR Subject = [Statement title] & ", " & MAX('Date'[Month]) & " " & MAX('Date'[Year])
+			VAR Real = [Statement actual]
+			VAR Plan = [Statement budget]
+			VAR Prior = [Statement last year]
+			VAR Longest = MAX(MAX(ABS(Real), ABS(Plan)), ABS(Prior))
+			VAR Gap = DIVIDE(Real - Plan, ABS(Plan))
+			VAR Tone = IF(Gap * 1 >= 0, "%230E7A5A", "%23C24A17")
+			VAR Arrow = IF(Gap >= 0, "M0 8L5 0L10 8z", "M0 0L5 8L10 0z")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='188' viewBox='0 0 300 188'>" & "<text x='18' y='32' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='14' fill='%2310201A'>" & SUBSTITUTE(Subject, "&", "&amp;") & "</text><text x='18' y='72' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='29' fill='%2310201A'>" & FORMAT(Real, "€#,0,\K", USERCULTURE()) & "</text><rect x='196' y='50' width='86' height='26' rx='13' fill='" & Tone & "' fill-opacity='.12'/><path d='" & Arrow & "' transform='translate(207 59)' fill='" & Tone & "'/><text x='271' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='" & Tone & "'>" & FORMAT(ABS(Gap) * 100, "0.0", USERCULTURE()) & "%25" & "</text><text x='18' y='110' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Actual</text><rect x='92' y='100' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='100' width='" & MAX(6, ROUND(DIVIDE(ABS(Real), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%230E7A5A'/><text x='282' y='110' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Real, "€#,0,\K", USERCULTURE()) & "</text><text x='18' y='136' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Budget</text><rect x='92' y='126' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='126' width='" & MAX(6, ROUND(DIVIDE(ABS(Plan), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%2355655E'/><text x='282' y='136' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Plan, "€#,0,\K", USERCULTURE()) & "</text><text x='18' y='162' font-family='Segoe UI,Arial' font-size='12.5' fill='%2355655E'>Last year</text><rect x='92' y='152' width='126' height='11' rx='5.5' fill='%23E7F2ED'/><rect x='92' y='152' width='" & MAX(6, ROUND(DIVIDE(ABS(Prior), Longest) * 126, 0)) & "' height='11' rx='5.5' fill='%23C9D8D1'/><text x='282' y='162' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='%2310201A'>" & FORMAT(Prior, "€#,0,\K", USERCULTURE()) & "</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Progress of revenue against budget, for the foot of the menu.
+	measure 'Menu status' =
+			VAR Share = DIVIDE([Revenue], [Revenue budget])
+			VAR Size = MIN(188, ROUND(Share * 188, 0))
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='188' height='66' viewBox='0 0 188 66'>" & "<text y='13' font-family='Segoe UI,Arial' font-size='12' fill='%23FFFFFF' fill-opacity='.78'>Revenue vs budget</text><text x='188' y='13' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13' fill='%23FFFFFF'>" & FORMAT(Share * 100, "0", USERCULTURE()) & "%25</text><rect y='23' width='188' height='6' rx='3' fill='%23FFFFFF' fill-opacity='.16'/><rect y='23' width='" & Size & "' height='6' rx='3' fill='%237FE0BC'/><text y='46' font-family='Segoe UI,Arial' font-size='12' fill='%23FFFFFF' fill-opacity='.78'>" & [Period] & "</text><text y='63' font-family='Segoe UI,Arial' font-size='12' fill='%23FFFFFF' fill-opacity='.78'>" & [Data until] & "</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Empty column. Keeps the table visible.
+	column Note
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Note
+
+	partition 'Key measures' = m
+		mode: import
+		source =
+				let
+					Source = #table(type table [Note = text], {})
+				in
+					Source
+

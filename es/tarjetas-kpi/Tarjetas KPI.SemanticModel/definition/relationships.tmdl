@@ -1,0 +1,16 @@
+relationship 55adba9d-5ad9-538e-b708-13d5f95d8be2
+	fromColumn: Ventas.Fecha
+	toColumn: Calendario.Fecha
+
+relationship 80bf538b-d351-54b2-8795-ad08a74e1487
+	fromColumn: Objetivo.Fecha
+	toColumn: Calendario.Fecha
+
+relationship 44fffa40-a866-5e34-84b1-e5b0f621c5a5
+	fromColumn: Ventas.Canal
+	toColumn: Canal.Canal
+
+relationship 1a59abda-e396-5a56-a8a1-7be9f4d8b623
+	fromColumn: Objetivo.Canal
+	toColumn: Canal.Canal
+

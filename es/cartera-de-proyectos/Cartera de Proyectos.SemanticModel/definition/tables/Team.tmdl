@@ -1,0 +1,46 @@
+/// Quién hace el trabajo y en cuántas obras puede estar a la vez.
+table Team
+
+	/// Nombre del equipo. Igual que en la lista de tareas.
+	column Team
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Team
+		sortByColumn: Order
+
+	/// Orden de aparición.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	/// Obras en las que el equipo puede trabajar el mismo día.
+	column Crews
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Crews
+
+	partition Team = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Team" = text, #"Order" = Int64.Type, #"Crews" = Int64.Type],
+						{
+							{"Arquitectos", 1, 2},
+							{"Ayuntamiento", 2, 2},
+							{"Excavación", 3, 2},
+							{"Estructuras", 4, 4},
+							{"Fachadas", 5, 1},
+							{"Instaladores", 6, 4},
+							{"Interiores", 7, 2},
+							{"Inspectores", 8, 2}
+						}
+					)
+				in
+					Source
+

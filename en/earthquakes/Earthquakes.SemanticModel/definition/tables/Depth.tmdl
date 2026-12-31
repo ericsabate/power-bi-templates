@@ -1,0 +1,48 @@
+/// The groups of depth, with their colours.
+table Depth
+
+	/// Key and display order.
+	column 'Depth key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Depth key
+
+	/// Name of the group.
+	column 'How deep'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: How deep
+		sortByColumn: 'Depth key'
+
+	/// Kilometres of the group.
+	column Range
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Range
+
+	/// Colour of the group in the drawings.
+	column Colour
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Colour
+
+	partition Depth = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Depth key" = Int64.Type, #"How deep" = text, #"Range" = text, #"Colour" = text],
+						{
+							{1, "Shallow", "Less than 70 km down", "#FFD23F"},
+							{2, "Deep", "70 to 300 km down", "#FF6B35"},
+							{3, "Very deep", "More than 300 km down", "#E0429F"},
+							{4, "Unknown", "Nobody measured it", "#6A6772"}
+						}
+					)
+				in
+					Source
+

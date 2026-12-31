@@ -1,0 +1,71 @@
+/// Days with the number of each working day. Weekends and holidays do not count.
+table Calendar
+	dataCategory: Time
+
+	/// One row for each day, weekends included.
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: d mmm yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// First day of the month.
+	column Month
+		dataType: dateTime
+		formatString: mmm yy
+		summarizeBy: none
+		sourceColumn: Month
+
+	/// Month and year, for tables.
+	column 'Month name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month name
+		sortByColumn: Month
+
+	/// 1 on a working day.
+	column Open
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Open
+
+	/// Working days in a row since the first task.
+	column 'Working day'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Working day
+
+	/// 0 for this month, 1 for the next one.
+	column 'Months ahead'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Months ahead
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+					// From the first task to two years after the last one
+					First = Date.StartOfMonth(List.Min(List.RemoveNulls(#"Task list"[Plan start] & #"Task list"[Started]))),
+					Last = Date.AddMonths(Date.EndOfMonth(List.Max(#"Task list"[Plan end])), 24),
+					Free = List.Buffer(Holiday[Date]),
+					Dates = List.Buffer(List.Dates(First, Duration.Days(Last - First) + 1, #duration(1, 0, 0, 0))),
+					Open = List.Buffer(List.Transform(Dates, each if Date.DayOfWeek(_, Day.Monday) < 5 and not List.Contains(Free, _) then 1 else 0)),
+					// Working days in a row: 1, 2, 3... A weekend keeps the number of the Friday
+					Count = List.Buffer(List.Generate(() => [i = 0, n = Open{0}], each [i] < List.Count(Dates), each [i = [i] + 1, n = [n] + Open{[i] + 1}], each [n])),
+					Tomorrow = Date.AddDays(#"Status date", 1),
+					Ahead = List.Transform(Dates, each (Date.Year(_) - Date.Year(Tomorrow)) * 12 + Date.Month(_) - Date.Month(Tomorrow)),
+					// The names are written here, so they do not change with the language of each computer
+					Names = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
+					Name = List.Transform(Dates, each Names{Date.Month(_) - 1} & " " & Text.End(Text.From(Date.Year(_)), 2)),
+					Result = Table.FromColumns({Dates, List.Transform(Dates, Date.StartOfMonth), Name, Open, Count, Ahead}, type table [Date = date, Month = date, Month name = text, Open = Int64.Type, Working day = Int64.Type, Months ahead = Int64.Type])
+				in
+					Result
+

@@ -1,0 +1,231 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+  "themeCollection": {
+    "customTheme": {
+      "name": "graphite-light.json",
+      "reportVersionAtImport": {
+        "visual": "2.4.0",
+        "report": "3.0.0",
+        "page": "2.0.0"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "graphite-light.json",
+          "path": "graphite-light.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "canvas.svg",
+          "path": "canvas.svg",
+          "type": "Image"
+        },
+        {
+          "name": "home_back.svg",
+          "path": "home_back.svg",
+          "type": "Image"
+        },
+        {
+          "name": "tile_groups.svg",
+          "path": "tile_groups.svg",
+          "type": "Image"
+        },
+        {
+          "name": "sketch_groups.svg",
+          "path": "sketch_groups.svg",
+          "type": "Image"
+        },
+        {
+          "name": "tile_tree.svg",
+          "path": "tile_tree.svg",
+          "type": "Image"
+        },
+        {
+          "name": "sketch_tree.svg",
+          "path": "sketch_tree.svg",
+          "type": "Image"
+        },
+        {
+          "name": "tile_rail.svg",
+          "path": "tile_rail.svg",
+          "type": "Image"
+        },
+        {
+          "name": "sketch_rail.svg",
+          "path": "sketch_rail.svg",
+          "type": "Image"
+        },
+        {
+          "name": "tile_tabs.svg",
+          "path": "tile_tabs.svg",
+          "type": "Image"
+        },
+        {
+          "name": "sketch_tabs.svg",
+          "path": "sketch_tabs.svg",
+          "type": "Image"
+        },
+        {
+          "name": "tile_dock.svg",
+          "path": "tile_dock.svg",
+          "type": "Image"
+        },
+        {
+          "name": "sketch_dock.svg",
+          "path": "sketch_dock.svg",
+          "type": "Image"
+        },
+        {
+          "name": "hero_365x232.svg",
+          "path": "hero_365x232.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_money_d.svg",
+          "path": "ic_money_d.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_chart.svg",
+          "path": "ic_chart.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_target.svg",
+          "path": "ic_target.svg",
+          "type": "Image"
+        },
+        {
+          "name": "ic_box.svg",
+          "path": "ic_box.svg",
+          "type": "Image"
+        },
+        {
+          "name": "hero_416x242.svg",
+          "path": "hero_416x242.svg",
+          "type": "Image"
+        },
+        {
+          "name": "hero_439x242.svg",
+          "path": "hero_439x242.svg",
+          "type": "Image"
+        },
+        {
+          "name": "hero_439x232.svg",
+          "path": "hero_439x232.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_sidebar_810.svg",
+          "path": "nav_sidebar_810.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_now_table.svg",
+          "path": "nav_now_table.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_drawer_810_3.svg",
+          "path": "nav_drawer_810_3.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_filter.svg",
+          "path": "nav_filter.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_tree_810.svg",
+          "path": "nav_tree_810.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_now_menu.svg",
+          "path": "nav_now_menu.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_drawer_810_4.svg",
+          "path": "nav_drawer_810_4.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_rail_810.svg",
+          "path": "nav_rail_810.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_now_page.svg",
+          "path": "nav_now_page.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_open_810.svg",
+          "path": "nav_open_810.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_tabs_1440.svg",
+          "path": "nav_tabs_1440.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_dock_1440.svg",
+          "path": "nav_dock_1440.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_dock_home_1.svg",
+          "path": "nav_dock_home_1.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_dock_table_2.svg",
+          "path": "nav_dock_table_2.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_dock_menu_3.svg",
+          "path": "nav_dock_menu_3.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_dock_page_4.svg",
+          "path": "nav_dock_page_4.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_dock_chart_5.svg",
+          "path": "nav_dock_chart_5.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_dock_target_now_6.svg",
+          "path": "nav_dock_target_now_6.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_help.svg",
+          "path": "nav_help.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav_helpicon.svg",
+          "path": "nav_helpicon.svg",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "defaultDrillFilterOtherVisuals": true
+  }
+}

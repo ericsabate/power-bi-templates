@@ -1,0 +1,19 @@
+/// Los próximos 56 días.
+table Day
+
+	/// Días desde hoy.
+	column Day
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Day
+
+	partition Day = m
+		mode: import
+		source =
+				let
+					Source = Table.FromList({0..56}, Splitter.SplitByNothing(), type table [Day = Int64.Type])
+				in
+					Source
+

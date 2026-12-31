@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Stock y Pedidos"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "5501ce1f-0d32-5a3c-89a9-d37c1430754b"
+  }
+}

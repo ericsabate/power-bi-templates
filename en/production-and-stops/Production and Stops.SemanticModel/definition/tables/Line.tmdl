@@ -1,0 +1,27 @@
+/// The lines of the factory. Fictional data.
+table Line
+
+	/// Name of the line.
+	column Line
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Line
+		sortByColumn: Order
+
+	/// Display order.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition Line = m
+		mode: import
+		source =
+				let
+					Names = List.Distinct(#"Machine list"[Line]),
+					Source = Table.FromColumns({Names, List.Transform(List.Positions(Names), each _ + 1)}, type table [Line = text, Order = Int64.Type])
+				in
+					Source
+

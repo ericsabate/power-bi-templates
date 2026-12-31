@@ -1,0 +1,51 @@
+/// Productos y su categoría.
+table Product
+
+	/// Clave del producto.
+	column 'Product key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Product key
+
+	/// Categoría del producto.
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Category
+
+	/// Nombre del producto.
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+		isDefaultLabel
+
+	partition Product = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Product key" = Int64.Type, #"Category" = text, #"Product" = text],
+						{
+							{1, "Iluminación", "Lámpara de arco"},
+							{2, "Iluminación", "Flexo de pinza"},
+							{3, "Iluminación", "Lámpara de papel"},
+							{4, "Cocina", "Vajilla Terra"},
+							{5, "Cocina", "Tabla de olivo"},
+							{6, "Cocina", "Hervidor"},
+							{7, "Textil", "Manta de lino"},
+							{8, "Textil", "Alfombra"},
+							{9, "Textil", "Cojín de algodón"},
+							{10, "Exterior", "Banco de teca"},
+							{11, "Exterior", "Silla de cuerda"},
+							{12, "Exterior", "Maceta"},
+							{13, "Decoración", "Posavasos"},
+							{14, "Decoración", "Espejo"},
+							{15, "Decoración", "Jarrón"}
+						}
+					)
+				in
+					Source
+

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Produccion y Paradas"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7723a939-8be3-5320-bb88-27c136dca4e2"
+  }
+}

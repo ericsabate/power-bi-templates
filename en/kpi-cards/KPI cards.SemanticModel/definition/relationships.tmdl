@@ -1,0 +1,16 @@
+relationship 114ad674-c1e8-5bc4-b6f8-3ac4e192685e
+	fromColumn: Sales.Date
+	toColumn: Calendar.Date
+
+relationship 052eead1-488a-5e9f-9df0-5277f36b58fb
+	fromColumn: Target.Date
+	toColumn: Calendar.Date
+
+relationship 008a8e86-77f7-59f1-80bf-2f2bc8115571
+	fromColumn: Sales.Channel
+	toColumn: Channel.Channel
+
+relationship 39dfc6e8-c59d-50c2-8c86-7ff81c039bbf
+	fromColumn: Target.Channel
+	toColumn: Channel.Channel
+

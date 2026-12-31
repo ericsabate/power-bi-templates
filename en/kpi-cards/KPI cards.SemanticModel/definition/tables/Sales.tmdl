@@ -1,0 +1,1034 @@
+/// Sales by day and channel. The data is invented: change this query for yours.
+table Sales
+
+	/// Sum of the sales.
+	measure Revenue = SUM ( Sales[Amount] )
+		formatString: #,0
+
+	/// Plan of the days on the page. A month that has not finished only counts its days so far.
+	measure Plan =
+			VAR LastDay = CALCULATE ( MAX ( Sales[Date] ), ALL ( Sales ) )
+			RETURN
+				SUMX (
+					SUMMARIZE ( 'Calendar', 'Calendar'[Year], 'Calendar'[Month number] ),
+					-- a month that has not finished only counts its days so far
+					VAR DaysSoFar = CALCULATE ( COUNTROWS ( 'Calendar' ), KEEPFILTERS ( 'Calendar'[Date] <= LastDay ) )
+					RETURN
+						CALCULATE (
+							DIVIDE ( SUM ( Target[Amount] ) * DaysSoFar, COUNTROWS ( 'Calendar' ) ),
+							ALLEXCEPT ( 'Calendar', 'Calendar'[Year], 'Calendar'[Month number] )
+						)
+				)
+		formatString: #,0
+
+	/// Revenue of the same days of the year before.
+	measure 'Revenue last year' =
+			VAR LastDay = CALCULATE ( MAX ( Sales[Date] ), ALL ( Sales ) )
+			VAR DaysWithData =
+				CALCULATETABLE (
+					VALUES ( 'Calendar'[Date] ),
+					KEEPFILTERS ( 'Calendar'[Date] <= LastDay )
+				)
+			RETURN
+				CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( DaysWithData ) )
+		formatString: #,0
+
+	/// Plan of the whole year, whatever the months on the page.
+	measure 'Plan of the year' =
+			CALCULATE (
+				SUM ( Target[Amount] ),
+				ALL ( 'Calendar' ),
+				VALUES ( 'Calendar'[Year] )
+			)
+		formatString: #,0
+
+	/// First and last month with sales on the page.
+	measure Period =
+			VAR FirstMonth = FORMAT ( MIN ( Sales[Date] ), "mmm" )
+			VAR LastMonth = FORMAT ( MAX ( Sales[Date] ), "mmm" )
+			RETURN
+				IF ( FirstMonth = LastMonth, LastMonth, FirstMonth & " to " & LastMonth )
+
+	/// The number in words, for people who use a screen reader.
+	measure 'KPI alt text' =
+			VAR Symbol = "€"
+			VAR OnPlan = DIVIDE ( [Revenue] - [Plan], [Plan] )
+			VAR OnYear = DIVIDE ( [Revenue] - [Revenue last year], [Revenue last year] )
+			RETURN
+				IF (
+					NOT ISBLANK ( [Revenue] ),
+					"Revenue, " & [Period] & ": " & Symbol & FORMAT ( [Revenue], "#,0" ) & "."
+						& IF ( [Plan] > 0, " " & FORMAT ( ABS ( OnPlan ), "0%" ) & IF ( OnPlan < 0, " below plan.", " above plan." ) )
+						& IF ( [Revenue last year] > 0, " " & FORMAT ( ABS ( OnYear ), "0%" ) & IF ( OnYear < 0, " below last year.", " above last year." ) )
+				)
+
+	/// Drawing: revenue, and how much money is missing to the plan.
+	measure 'KPI 1 Plan' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR Planned = [Plan]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%23FFFFFF"
+			VAR Ink = "%230E1B16"
+			VAR Muted = "%234F5F58"
+			VAR Main = "%230E7A5A"
+			VAR Warn = "%23C2410C"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR Gap = Actual - Planned
+			VAR GapText = Symbol & IF ( Actual < 10000, FORMAT ( ABS ( Gap ), "#,0" ), IF ( ABS ( Gap ) < 1000000, FORMAT ( ABS ( Gap ) / 1000, "0" ) & "K", FORMAT ( ABS ( Gap ) / 1000000, Millions ) & "M" ) )
+			VAR PlanText = Symbol & IF ( Actual < 10000, FORMAT ( Planned, "#,0" ), IF ( Planned < 1000000, FORMAT ( Planned / 1000, "0" ) & "K", FORMAT ( Planned / 1000000, Millions ) & "M" ) )
+			VAR Answer =
+				IF (
+					Planned > 0,
+					"<text x='28' y='156' font-weight='600' font-size='32' fill='" & IF ( Gap < 0, Warn, Main ) & "'><tspan font-size='22'>" & IF ( Gap < 0, "▼", "▲" ) & "</tspan> " & GapText & IF ( Gap < 0, " below plan", " above plan" ) & "</text>"
+						& "<text x='28' y='193' font-size='25' fill='" & Muted & "'>Plan: " & PlanText & "</text>"
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// Drawing: revenue against last year, in two bars that start at zero.
+	measure 'KPI 2 Last year' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR LastYear = [Revenue last year]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%23FFFFFF"
+			VAR Ink = "%230E1B16"
+			VAR Muted = "%234F5F58"
+			VAR Main = "%230E7A5A"
+			VAR Soft = "%23C3D5CC"
+			VAR Warn = "%23C2410C"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR ThisYear = MAX ( 'Calendar'[Year] )
+			VAR Change = DIVIDE ( Actual - LastYear, LastYear )
+			VAR LastText = Symbol & IF ( Actual < 10000, FORMAT ( LastYear, "#,0" ), IF ( LastYear < 1000000, FORMAT ( LastYear / 1000, "0" ) & "K", FORMAT ( LastYear / 1000000, Millions ) & "M" ) )
+			VAR High = MAX ( Actual, LastYear )
+			-- whole numbers only: 12.5 is written 12,5 in Spanish or German, and that breaks a drawing
+			VAR SizeNow = ROUND ( DIVIDE ( Actual, High ) * 424, 0 )
+			VAR SizeThen = ROUND ( DIVIDE ( LastYear, High ) * 424, 0 )
+			VAR Answer =
+				IF (
+					LastYear > 0,
+					"<text x='452' y='71' text-anchor='end' font-weight='600' font-size='32' fill='" & IF ( Change < 0, Warn, Main ) & "'><tspan font-size='22'>" & IF ( Change < 0, "▼", "▲" ) & "</tspan> " & FORMAT ( ABS ( Change ) * 100, "0" ) & "%25</text>"
+						& "<text x='452' y='99' text-anchor='end' font-size='25' fill='" & Muted & "'>vs " & ThisYear - 1 & "</text>"
+						& "<rect x='28' y='120' width='" & SizeThen & "' height='38' rx='6' fill='" & Soft & "'/>"
+						& "<rect x='28' y='166' width='" & SizeNow & "' height='38' rx='6' fill='" & Main & "'/>"
+						& "<text x='41' y='147' font-weight='600' font-size='25' fill='" & Ink & "'>" & ThisYear - 1 & ": " & LastText & "</text>"
+						& "<text x='41' y='193' font-weight='600' font-size='25' fill='" & IF ( SizeNow < 80, Ink, Back ) & "'>" & ThisYear & "</text>"
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// Drawing: how much of the plan of the year is done and how much is still to go.
+	measure 'KPI 3 Still to go' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR Planned = [Plan]
+			VAR YearPlan = [Plan of the year]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%23FFFFFF"
+			VAR Ink = "%230E1B16"
+			VAR Muted = "%234F5F58"
+			VAR Main = "%230E7A5A"
+			VAR Track = "%23E3EDE8"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR ToGo = YearPlan - Actual
+			VAR Done = DIVIDE ( Actual, YearPlan )
+			-- whole numbers only: 12.5 is written 12,5 in Spanish or German, and that breaks a drawing
+			VAR Size = ROUND ( MIN ( 1, Done ) * 424, 0 )
+			VAR Mark = 28 + ROUND ( MIN ( 1, DIVIDE ( Planned, YearPlan ) ) * 424, 0 )
+			-- the percentage goes inside the bar. When the bar is short, after it, and after the mark if they are close
+			VAR Inside = Size >= 80 && ( Mark < 36 || Mark > 108 )
+			VAR LabelX = IF ( Inside, 41, 12 + MAX ( 28 + Size, IF ( Mark < 118 + Size, Mark, 0 ) ) )
+			VAR ToGoText = Symbol & IF ( Actual < 10000, FORMAT ( ABS ( ToGo ), "#,0" ), IF ( ABS ( ToGo ) < 1000000, FORMAT ( ABS ( ToGo ) / 1000, "0" ) & "K", FORMAT ( ABS ( ToGo ) / 1000000, Millions ) & "M" ) )
+			VAR YearText = Symbol & IF ( Actual < 10000, FORMAT ( YearPlan, "#,0" ), IF ( YearPlan < 1000000, FORMAT ( YearPlan / 1000, "0" ) & "K", FORMAT ( YearPlan / 1000000, Millions ) & "M" ) )
+			VAR Answer =
+				IF (
+					YearPlan > 0,
+					"<text x='452' y='71' text-anchor='end' font-weight='600' font-size='32' fill='" & IF ( ToGo > 0, Ink, Main ) & "'>" & ToGoText & "</text>"
+						& "<text x='452' y='99' text-anchor='end' font-size='25' fill='" & Muted & "'>" & IF ( ToGo > 0, "to reach ", "over " ) & YearText & "</text>"
+						& "<rect x='28' y='122' width='424' height='42' rx='6' fill='" & Track & "'/>"
+						& "<rect x='28' y='122' width='" & Size & "' height='42' rx='6' fill='" & Main & "'/>"
+						& "<text x='" & LabelX & "' y='151' font-weight='600' font-size='25' fill='" & IF ( Inside, Back, Ink ) & "'>" & FORMAT ( Done * 100, "0" ) & "%25</text>"
+						& "<rect x='" & Mark - 2 & "' y='114' width='5' height='58' rx='2' fill='" & Ink & "'/>"
+						& "<text x='" & MAX ( 90, MIN ( 390, Mark ) ) & "' y='200' text-anchor='middle' font-size='25' fill='" & Muted & "'>Plan: " & FORMAT ( DIVIDE ( Planned, YearPlan ) * 100, "0" ) & "%25</text>"
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// Drawing: the three channels that moved revenue the most since last year.
+	measure 'KPI 4 What made it grow' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR LastYear = [Revenue last year]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%23FFFFFF"
+			VAR Ink = "%230E1B16"
+			VAR Muted = "%234F5F58"
+			VAR Main = "%230E7A5A"
+			VAR Soft = "%23C3D5CC"
+			VAR Warn = "%23C2410C"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR ThisYear = MAX ( 'Calendar'[Year] )
+			VAR Change = Actual - LastYear
+			VAR ChangeText = Symbol & IF ( Actual < 10000, FORMAT ( ABS ( Change ), "#,0" ), IF ( ABS ( Change ) < 1000000, FORMAT ( ABS ( Change ) / 1000, "0" ) & "K", FORMAT ( ABS ( Change ) / 1000000, Millions ) & "M" ) )
+			VAR Moves =
+				TOPN (
+					3,
+					FILTER (
+						ADDCOLUMNS ( VALUES ( Channel[Channel] ), "@Move", [Revenue] - [Revenue last year] ),
+						[@Move] <> 0
+					),
+					ABS ( [@Move] ), DESC,
+					Channel[Channel], ASC
+				)
+			VAR Three =
+				ADDCOLUMNS (
+					Moves,
+					"@Place", ROWNUMBER ( Moves, ORDERBY ( [@Move], DESC, Channel[Channel], ASC ) )
+				)
+			VAR High = MAXX ( Three, ABS ( [@Move] ) )
+			VAR Start_ = MAX ( 92, 40 + 13 * MIN ( 11, MAXX ( Three, LEN ( Channel[Channel] ) ) ) )
+			VAR Lines =
+				CONCATENATEX (
+					Three,
+					VAR First_ = [@Place] = 1
+					VAR Y = 110 + [@Place] * 30
+					-- whole numbers only: 12.5 is written 12,5 in Spanish or German, and that breaks a drawing
+					VAR Size = ROUND ( DIVIDE ( ABS ( [@Move] ), High ) * ( 352 - Start_ ), 0 )
+					VAR Weight_ = IF ( First_, 600, 400 )
+					VAR Name_ = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( LEFT ( Channel[Channel], 11 ), "&", "&amp;" ), "<", "&lt;" ), "%", "%25" ), "#", "%23" )
+					VAR MoveText = IF ( Actual < 10000, FORMAT ( [@Move], "+#,0;−#,0" ), IF ( ABS ( [@Move] ) < 1000000, FORMAT ( [@Move] / 1000, "+0;−0" ) & "K", FORMAT ( [@Move] / 1000000, "+0.0;−0.0" ) & "M" ) )
+					RETURN
+						"<text x='28' y='" & Y & "' font-weight='" & Weight_ & "' font-size='25' fill='" & IF ( First_, Ink, Muted ) & "'>" & Name_ & "</text>"
+							& "<rect x='" & Start_ & "' y='" & Y - 18 & "' width='" & Size & "' height='22' rx='4' fill='" & IF ( [@Move] < 0, Warn, IF ( First_, Main, Soft ) ) & "'/>"
+							& "<text x='" & Start_ + Size + 10 & "' y='" & Y & "' font-weight='" & Weight_ & "' font-size='25' fill='" & IF ( [@Move] < 0, Warn, IF ( First_, Main, Muted ) ) & "'>" & MoveText & "</text>"
+				)
+			VAR Answer =
+				IF (
+					LastYear > 0,
+					"<text x='452' y='71' text-anchor='end' font-weight='600' font-size='32' fill='" & IF ( Change < 0, Warn, Main ) & "'><tspan font-size='22'>" & IF ( Change < 0, "▼", "▲" ) & "</tspan> " & ChangeText & "</text>"
+						& "<text x='452' y='99' text-anchor='end' font-size='25' fill='" & Muted & "'>vs " & ThisYear - 1 & "</text>"
+						& Lines
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// Drawing: each month against the same month of last year.
+	measure 'KPI 5 Month by month' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR LastYear = [Revenue last year]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%23FFFFFF"
+			VAR Ink = "%230E1B16"
+			VAR Muted = "%234F5F58"
+			VAR Main = "%230E7A5A"
+			VAR Soft = "%237F9C8F"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR ThisYear = MAX ( 'Calendar'[Year] )
+			VAR Points =
+				FILTER (
+					ADDCOLUMNS (
+						VALUES ( 'Calendar'[Month number] ),
+						"@Value", [Revenue],
+						"@Then", [Revenue last year]
+					),
+					NOT ISBLANK ( [@Value] )
+				)
+			VAR Steps = COUNTROWS ( Points )
+			VAR Better = COUNTROWS ( FILTER ( Points, [@Value] > [@Then] ) ) + 0
+			VAR Low = MIN ( MINX ( Points, [@Value] ), MINX ( Points, [@Then] ) )
+			VAR High = MAX ( MAXX ( Points, [@Value] ), MAXX ( Points, [@Then] ) )
+			-- whole numbers only: 12.5 is written 12,5 in Spanish or German, and that breaks a drawing
+			VAR Placed =
+				ADDCOLUMNS (
+					Points,
+					"@X", 32 + ROUND ( DIVIDE ( RANKX ( Points, 'Calendar'[Month number], , ASC ) - 1, Steps - 1, 1 ) * 348, 0 ),
+					"@Y", 200 - ROUND ( DIVIDE ( [@Value] - Low, High - Low ) * 74, 0 ),
+					"@YThen", 200 - ROUND ( DIVIDE ( [@Then] - Low, High - Low ) * 74, 0 )
+				)
+			VAR LineNow = CONCATENATEX ( Placed, [@X] & "," & [@Y], " ", 'Calendar'[Month number], ASC )
+			VAR LineThen = CONCATENATEX ( Placed, [@X] & "," & [@YThen], " ", 'Calendar'[Month number], ASC )
+			VAR WayBack = CONCATENATEX ( Placed, [@X] & "," & [@YThen], " ", 'Calendar'[Month number], DESC )
+			VAR EndX = MAXX ( Placed, [@X] )
+			VAR EndY = MAXX ( FILTER ( Placed, [@X] = EndX ), [@Y] )
+			VAR EndThen = MAXX ( FILTER ( Placed, [@X] = EndX ), [@YThen] )
+			VAR Push = MAX ( 0, INT ( ( 29 - ABS ( EndY - EndThen ) ) / 2 ) ) * IF ( EndY > EndThen, 1, -1 )
+			VAR Answer =
+				IF (
+					LastYear > 0,
+					"<text x='452' y='71' text-anchor='end' font-weight='600' font-size='32' fill='" & Main & "'>" & Better & " of " & Steps & "</text>"
+						& "<text x='452' y='99' text-anchor='end' font-size='25' fill='" & Muted & "'>months up</text>"
+						& "<polygon points='" & LineNow & " " & WayBack & "' fill='" & Main & "' fill-opacity='.16'/>"
+						& "<polyline points='" & LineThen & "' fill='none' stroke='" & Soft & "' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/>"
+						& "<polyline points='" & LineNow & "' fill='none' stroke='" & Main & "' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/>"
+						& "<circle cx='" & EndX & "' cy='" & EndY & "' r='9' fill='" & Main & "' stroke='" & Back & "' stroke-width='3'/>"
+						& "<text x='" & EndX + 17 & "' y='" & EndY + 9 + Push & "' font-weight='600' font-size='25' fill='" & Main & "'>" & ThisYear & "</text>"
+						& "<text x='" & EndX + 17 & "' y='" & EndThen + 8 - Push & "' font-size='25' fill='" & Muted & "'>" & ThisYear - 1 & "</text>"
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// Drawing: what each month won or lost against the plan.
+	measure 'KPI 6 Gap with the plan' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR Planned = [Plan]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%23FFFFFF"
+			VAR Ink = "%230E1B16"
+			VAR Muted = "%234F5F58"
+			VAR Main = "%230E7A5A"
+			VAR Soft = "%237F9C8F"
+			VAR Warn = "%23C2410C"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR Gap = Actual - Planned
+			VAR GapText = Symbol & IF ( Actual < 10000, FORMAT ( ABS ( Gap ), "#,0" ), IF ( ABS ( Gap ) < 1000000, FORMAT ( ABS ( Gap ) / 1000, "0" ) & "K", FORMAT ( ABS ( Gap ) / 1000000, Millions ) & "M" ) )
+			VAR Points =
+				FILTER (
+					ADDCOLUMNS (
+						VALUES ( 'Calendar'[Month number] ),
+						"@Value", [Revenue],
+						"@Gap", [Revenue] - [Plan]
+					),
+					NOT ISBLANK ( [@Value] )
+				)
+			VAR Wide = DIVIDE ( 424, COUNTROWS ( Points ) )
+			VAR Bar = MIN ( 60, Wide * 0.7 )
+			VAR High = MAX ( 0, MAXX ( Points, [@Gap] ) )
+			VAR Low = MIN ( 0, MINX ( Points, [@Gap] ) )
+			-- whole numbers only: 12.5 is written 12,5 in Spanish or German, and that breaks a drawing
+			VAR Zero = 118 + ROUND ( DIVIDE ( High, High - Low ) * 68, 0 )
+			VAR Bars =
+				CONCATENATEX (
+					Points,
+					VAR Place = RANKX ( Points, 'Calendar'[Month number], , ASC ) - 1
+					VAR Size = MAX ( 2, ROUND ( DIVIDE ( ABS ( [@Gap] ), High - Low ) * 68, 0 ) )
+					RETURN
+						"<rect x='" & 28 + ROUND ( ( Place + 0.5 ) * Wide - Bar / 2, 0 ) & "' y='" & IF ( [@Gap] < 0, Zero + 1, Zero - 1 - Size ) & "' width='" & ROUND ( Bar, 0 ) & "' height='" & Size & "' rx='3' fill='" & IF ( [@Gap] < 0, Warn, Main ) & "'/>"
+				)
+			VAR LowText = IF ( Actual < 10000, FORMAT ( Low, "+#,0;−#,0" ), IF ( ABS ( Low ) < 1000000, FORMAT ( Low / 1000, "+0;−0" ) & "K", FORMAT ( Low / 1000000, "+0.0;−0.0" ) & "M" ) )
+			VAR WorstMonth = MAXX ( TOPN ( 1, Points, [@Gap], ASC ), 'Calendar'[Month number] )
+			VAR WorstPlace = COUNTROWS ( FILTER ( Points, 'Calendar'[Month number] <= WorstMonth ) )
+			VAR LabelX = MAX ( 90, MIN ( 390, 28 + ROUND ( ( WorstPlace - 0.5 ) * Wide, 0 ) ) )
+			VAR Answer =
+				IF (
+					Planned > 0,
+					"<text x='452' y='71' text-anchor='end' font-weight='600' font-size='32' fill='" & IF ( Gap < 0, Warn, Main ) & "'><tspan font-size='22'>" & IF ( Gap < 0, "▼", "▲" ) & "</tspan> " & GapText & "</text>"
+						& "<text x='452' y='99' text-anchor='end' font-size='25' fill='" & Muted & "'>vs plan</text>"
+						& "<rect x='28' y='" & Zero - 1 & "' width='424' height='2' fill='" & Soft & "'/>"
+						& Bars
+						& IF ( Low < 0, "<text x='" & LabelX & "' y='214' text-anchor='middle' font-weight='600' font-size='25' fill='" & Warn & "'>" & FORMAT ( DATE ( 2000, WorstMonth, 1 ), "mmm" ) & " " & LowText & "</text>" )
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// Drawing: what is needed in each of the months that are left to reach the plan of the year.
+	measure 'KPI 7 What is needed' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR YearPlan = [Plan of the year]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%23FFFFFF"
+			VAR Ink = "%230E1B16"
+			VAR Muted = "%234F5F58"
+			VAR Main = "%230E7A5A"
+			VAR Soft = "%23C3D5CC"
+			VAR Warn = "%23C2410C"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR Points =
+				FILTER (
+					ADDCOLUMNS (
+						VALUES ( 'Calendar'[Month number] ),
+						"@Value", [Revenue]
+					),
+					NOT ISBLANK ( [@Value] )
+				)
+			VAR LastMonth = MAXX ( Points, 'Calendar'[Month number] )
+			VAR MonthsLeft = 12 - LastMonth
+			VAR ToGo = YearPlan - Actual
+			VAR Need = DIVIDE ( MAX ( 0, ToGo ), MonthsLeft )
+			VAR Best = MAXX ( Points, [@Value] )
+			VAR Pending = IF ( Need > 0, Need, ABS ( ToGo ) )
+			VAR PendingText = Symbol & IF ( Actual < 10000, FORMAT ( Pending, "#,0" ), IF ( Pending < 1000000, FORMAT ( Pending / 1000, "0" ) & "K", FORMAT ( Pending / 1000000, Millions ) & "M" ) )
+			VAR BestText = Symbol & IF ( Actual < 10000, FORMAT ( Best, "#,0" ), IF ( Best < 1000000, FORMAT ( Best / 1000, "0" ) & "K", FORMAT ( Best / 1000000, Millions ) & "M" ) )
+			VAR Tone = IF ( IF ( MonthsLeft = 0, ToGo > 0, Need > Best ), Warn, Main )
+			VAR High = MAX ( Best, Need )
+			-- whole numbers only: 12.5 is written 12,5 in Spanish or German, and that breaks a drawing
+			VAR Bars =
+				CONCATENATEX (
+					Points,
+					VAR Size = MAX ( 2, ROUND ( DIVIDE ( [@Value], High ) * 72, 0 ) )
+					RETURN
+						"<rect x='" & 28 + ROUND ( ( 'Calendar'[Month number] - 1 ) * 424 / 12, 0 ) & "' y='" & 185 - Size & "' width='26' height='" & Size & "' rx='4' fill='" & IF ( [@Value] = Best, Main, Soft ) & "'/>"
+				)
+			VAR SizeNeed = ROUND ( DIVIDE ( Need, High ) * 72, 0 )
+			VAR Ahead =
+				IF (
+					Need > 0,
+					CONCATENATEX (
+						GENERATESERIES ( LastMonth + 1, 12 ),
+						"<rect x='" & 38 + ROUND ( ( [Value] - 1 ) * 424 / 12, 0 ) & "' y='" & 187 - SizeNeed & "' width='23' height='" & MAX ( 2, SizeNeed - 2 ) & "' rx='4' fill='" & Tone & "' fill-opacity='.14' stroke='" & Tone & "' stroke-width='3' stroke-dasharray='6 5'/>"
+					)
+				)
+			VAR Answer =
+				IF (
+					YearPlan > 0,
+					"<text x='452' y='71' text-anchor='end' font-weight='600' font-size='32' fill='" & Tone & "'>" & PendingText & "</text>"
+						& "<text x='452' y='99' text-anchor='end' font-size='25' fill='" & Muted & "'>" & IF ( Need > 0, "needed a month", IF ( ToGo > 0, "short of plan", "plan reached" ) ) & "</text>"
+						& Bars & Ahead
+						& "<text x='28' y='212' font-weight='600' font-size='25' fill='" & Main & "'>Best: " & BestText & "</text>"
+						& IF ( Need > 0, "<text x='452' y='212' text-anchor='end' font-size='25' fill='" & Muted & "'>" & FORMAT ( DATE ( 2000, LastMonth + 1, 1 ), "mmm" ) & IF ( MonthsLeft > 1, " to " & FORMAT ( DATE ( 2000, 12, 1 ), "mmm" ) ) & "</text>" )
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// Drawing: last year, the plan, the months and the channels in one dark card.
+	measure 'KPI 8 All in one' =
+			-- your measures, the title, the currency and the colours. %23 is the # of a colour
+			VAR Actual = [Revenue]
+			VAR Planned = [Plan]
+			VAR LastYear = [Revenue last year]
+			VAR Title = "Revenue, " & [Period]
+			VAR Symbol = "€"
+			VAR Back = "%230B2A21"
+			VAR Ink = "%23FFFFFF"
+			VAR Muted = "%23B3C9C0"
+			VAR Main = "%238BE3C1"
+			VAR Soft = "%237BA394"
+			VAR Warn = "%23FFA56B"
+			-- amounts are written 9,500, then 950K, 9.50M, 95.0M and 950M
+			VAR Millions = IF ( Actual < 10000000, "0.00", IF ( Actual < 100000000, "0.0", "0" ) )
+			VAR Number = Symbol & IF ( Actual < 10000, FORMAT ( Actual, "#,0" ), IF ( Actual < 1000000, FORMAT ( Actual / 1000, "0" ) & "K", FORMAT ( Actual / 1000000, Millions ) & "M" ) )
+			VAR ThisYear = MAX ( 'Calendar'[Year] )
+			VAR OnYear = DIVIDE ( Actual - LastYear, LastYear )
+			VAR OnPlan = DIVIDE ( Actual - Planned, Planned )
+			VAR Answer =
+				IF ( LastYear > 0, "<text x='367' y='63' font-size='23' fill='" & Muted & "'>vs " & ThisYear - 1 & "</text>" & "<text x='357' y='63' text-anchor='end' font-weight='600' font-size='25' fill='" & IF ( OnYear < 0, Warn, Main ) & "'><tspan font-size='17'>" & IF ( OnYear < 0, "▼", "▲" ) & "</tspan> " & FORMAT ( ABS ( OnYear ) * 100, "0" ) & "%25</text>" )
+					& IF ( Planned > 0, "<text x='367' y='95' font-size='23' fill='" & Muted & "'>vs plan</text>" & "<text x='357' y='95' text-anchor='end' font-weight='600' font-size='25' fill='" & IF ( OnPlan < 0, Warn, Main ) & "'><tspan font-size='17'>" & IF ( OnPlan < 0, "▼", "▲" ) & "</tspan> " & FORMAT ( ABS ( OnPlan ) * 100, "0" ) & "%25</text>" )
+			VAR Points =
+				FILTER (
+					ADDCOLUMNS (
+						VALUES ( 'Calendar'[Month number] ),
+						"@Value", [Revenue]
+					),
+					NOT ISBLANK ( [@Value] )
+				)
+			VAR Low = MINX ( Points, [@Value] )
+			VAR High = MAXX ( Points, [@Value] )
+			-- whole numbers only: 12.5 is written 12,5 in Spanish or German, and that breaks a drawing
+			VAR Placed =
+				ADDCOLUMNS (
+					Points,
+					"@X", 32 + ROUND ( DIVIDE ( RANKX ( Points, 'Calendar'[Month number], , ASC ) - 1, COUNTROWS ( Points ) - 1, 1 ) * 410, 0 ),
+					"@Y", 160 - ROUND ( DIVIDE ( [@Value] - Low, High - Low ) * 46, 0 )
+				)
+			VAR EndX = MAXX ( Placed, [@X] )
+			VAR EndY = MAXX ( FILTER ( Placed, [@X] = EndX ), [@Y] )
+			VAR Trace =
+				"<polyline points='" & CONCATENATEX ( Placed, [@X] & "," & [@Y], " ", 'Calendar'[Month number], ASC ) & "' fill='none' stroke='" & Main & "' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/>"
+					& "<circle cx='" & EndX & "' cy='" & EndY & "' r='8' fill='" & Main & "' stroke='" & Back & "' stroke-width='3'/>"
+			VAR Biggest =
+				TOPN (
+					3,
+					FILTER (
+						ADDCOLUMNS ( VALUES ( Channel[Channel] ), "@Part", DIVIDE ( [Revenue], Actual ), "@Move", [Revenue] - [Revenue last year] ),
+						[@Part] > 0
+					),
+					[@Part], DESC,
+					Channel[Channel], ASC
+				)
+			VAR Star = MAXX ( TOPN ( 1, Biggest, [@Move] ), Channel[Channel] )
+			VAR Parts = COUNTROWS ( Biggest )
+			-- long names are cut so that the three labels fit
+			VAR Cut = IF ( SUMX ( Biggest, 4 + MIN ( 11, LEN ( Channel[Channel] ) ) ) > 33, 7, 11 )
+			VAR Three =
+				ADDCOLUMNS (
+					Biggest,
+					"@Place", ROWNUMBER ( Biggest, ORDERBY ( [@Part], DESC, Channel[Channel], ASC ) ),
+					"@Wide", 12 * ( 4 + MIN ( Cut, LEN ( Channel[Channel] ) ) )
+				)
+			VAR WideFirst = MAXX ( FILTER ( Three, [@Place] = 1 ), [@Wide] )
+			VAR WideLast = MAXX ( FILTER ( Three, [@Place] = Parts ), [@Wide] )
+			VAR Split =
+				CONCATENATEX (
+					Three,
+					VAR Place = [@Place]
+					VAR From_ = 28 + ROUND ( SUMX ( FILTER ( Three, [@Place] < Place ), [@Part] ) * 424, 0 )
+					VAR Size = MAX ( 2, ROUND ( [@Part] * 424, 0 ) - IF ( Place < Parts, 4 ) )
+					VAR LabelX = MAX ( 42 + WideFirst, MIN ( From_, 438 - WideLast - [@Wide] ) )
+					VAR Name_ = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( LEFT ( Channel[Channel], Cut ), "&", "&amp;" ), "<", "&lt;" ), "%", "%25" ), "#", "%23" )
+					VAR Tone = IF ( Channel[Channel] = Star, Main, Muted )
+					RETURN
+						"<rect x='" & From_ & "' y='176' width='" & Size & "' height='12' rx='4' fill='" & IF ( Channel[Channel] = Star, Main, Soft ) & "'/>"
+							& "<text x='" & SWITCH ( TRUE (), Place = 1, 28, Place = Parts, 452, LabelX ) & "' y='212' text-anchor='" & IF ( Place > 1 && Place = Parts, "end", "start" ) & "' font-size='23' font-weight='" & IF ( Channel[Channel] = Star, 600, 400 ) & "' fill='" & Tone & "'>" & Name_ & " " & FORMAT ( [@Part] * 100, "0" ) & "%25</text>"
+				)
+			RETURN
+				IF (
+					NOT ISBLANK ( Actual ),
+					"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 230' font-family='Segoe UI,sans-serif'>"
+						& "<rect width='480' height='230' rx='24' fill='" & Back & "'/>"
+						& "<text x='28' y='38' font-size='25' fill='" & Muted & "'>" & Title & "</text>"
+						& "<text x='24' y='99' font-weight='600' letter-spacing='-2' font-size='67' fill='" & Ink & "'>" & Number & "</text>"
+						& Answer
+						& Trace
+						& Split
+						& "</svg>"
+				)
+		displayFolder: KPI cards
+		dataCategory: ImageUrl
+
+	/// The last day of the data. It is under the title.
+	measure 'Data until' = "Data until " & FORMAT ( CALCULATE ( MAX ( Sales[Date] ), REMOVEFILTERS () ), "d mmm yyyy" )
+
+	/// Day of the sale.
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Channel of the sale.
+	column Channel
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Channel
+
+	/// Money of the sale, in euros.
+	column Amount
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Amount
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Date" = date, #"Channel" = text, #"Amount" = Int64.Type],
+						{
+							{#date(2025, 1, 5), "Shops", 10803},
+							{#date(2025, 1, 7), "Shops", 12070},
+							{#date(2025, 1, 12), "Shops", 21249},
+							{#date(2025, 1, 13), "Shops", 17099},
+							{#date(2025, 1, 23), "Shops", 15661},
+							{#date(2025, 1, 31), "Shops", 10621},
+							{#date(2025, 1, 3), "Online", 3730},
+							{#date(2025, 1, 7), "Online", 4557},
+							{#date(2025, 1, 13), "Online", 4382},
+							{#date(2025, 1, 15), "Online", 3835},
+							{#date(2025, 1, 16), "Online", 3697},
+							{#date(2025, 1, 19), "Online", 5016},
+							{#date(2025, 1, 29), "Online", 4457},
+							{#date(2025, 1, 31), "Online", 4266},
+							{#date(2025, 1, 3), "B2B", 8904},
+							{#date(2025, 1, 13), "B2B", 4835},
+							{#date(2025, 1, 20), "B2B", 4555},
+							{#date(2025, 1, 27), "B2B", 5549},
+							{#date(2025, 1, 31), "B2B", 4714},
+							{#date(2025, 2, 2), "Shops", 11315},
+							{#date(2025, 2, 3), "Shops", 7000},
+							{#date(2025, 2, 5), "Shops", 12550},
+							{#date(2025, 2, 7), "Shops", 9401},
+							{#date(2025, 2, 16), "Shops", 10400},
+							{#date(2025, 2, 18), "Shops", 9315},
+							{#date(2025, 2, 19), "Shops", 10189},
+							{#date(2025, 2, 20), "Shops", 12509},
+							{#date(2025, 2, 28), "Shops", 9167},
+							{#date(2025, 2, 4), "Online", 5454},
+							{#date(2025, 2, 18), "Online", 5675},
+							{#date(2025, 2, 20), "Online", 7146},
+							{#date(2025, 2, 23), "Online", 6381},
+							{#date(2025, 2, 25), "Online", 7044},
+							{#date(2025, 2, 28), "Online", 5428},
+							{#date(2025, 2, 3), "B2B", 5673},
+							{#date(2025, 2, 10), "B2B", 4417},
+							{#date(2025, 2, 17), "B2B", 3732},
+							{#date(2025, 2, 22), "B2B", 5655},
+							{#date(2025, 2, 25), "B2B", 3567},
+							{#date(2025, 2, 27), "B2B", 3308},
+							{#date(2025, 2, 28), "B2B", 2674},
+							{#date(2025, 3, 6), "Shops", 15914},
+							{#date(2025, 3, 10), "Shops", 9795},
+							{#date(2025, 3, 13), "Shops", 19024},
+							{#date(2025, 3, 14), "Shops", 18115},
+							{#date(2025, 3, 23), "Shops", 8770},
+							{#date(2025, 3, 27), "Shops", 19482},
+							{#date(2025, 3, 31), "Shops", 10296},
+							{#date(2025, 3, 1), "Online", 9073},
+							{#date(2025, 3, 13), "Online", 7646},
+							{#date(2025, 3, 25), "Online", 9852},
+							{#date(2025, 3, 26), "Online", 8158},
+							{#date(2025, 3, 31), "Online", 9640},
+							{#date(2025, 3, 3), "B2B", 2781},
+							{#date(2025, 3, 10), "B2B", 2748},
+							{#date(2025, 3, 14), "B2B", 2818},
+							{#date(2025, 3, 19), "B2B", 4182},
+							{#date(2025, 3, 23), "B2B", 3653},
+							{#date(2025, 3, 28), "B2B", 5125},
+							{#date(2025, 3, 30), "B2B", 4129},
+							{#date(2025, 3, 31), "B2B", 4799},
+							{#date(2025, 4, 1), "Shops", 7697},
+							{#date(2025, 4, 3), "Shops", 9276},
+							{#date(2025, 4, 5), "Shops", 9506},
+							{#date(2025, 4, 7), "Shops", 9865},
+							{#date(2025, 4, 11), "Shops", 12338},
+							{#date(2025, 4, 13), "Shops", 11040},
+							{#date(2025, 4, 19), "Shops", 7166},
+							{#date(2025, 4, 22), "Shops", 12086},
+							{#date(2025, 4, 30), "Shops", 14434},
+							{#date(2025, 4, 3), "Online", 6185},
+							{#date(2025, 4, 4), "Online", 5691},
+							{#date(2025, 4, 6), "Online", 5582},
+							{#date(2025, 4, 7), "Online", 4128},
+							{#date(2025, 4, 11), "Online", 3979},
+							{#date(2025, 4, 14), "Online", 6073},
+							{#date(2025, 4, 15), "Online", 5488},
+							{#date(2025, 4, 29), "Online", 4000},
+							{#date(2025, 4, 30), "Online", 5428},
+							{#date(2025, 4, 13), "B2B", 8992},
+							{#date(2025, 4, 16), "B2B", 6919},
+							{#date(2025, 4, 19), "B2B", 4597},
+							{#date(2025, 4, 23), "B2B", 4586},
+							{#date(2025, 4, 30), "B2B", 4944},
+							{#date(2025, 5, 1), "Shops", 11948},
+							{#date(2025, 5, 20), "Shops", 17229},
+							{#date(2025, 5, 23), "Shops", 18286},
+							{#date(2025, 5, 24), "Shops", 13042},
+							{#date(2025, 5, 30), "Shops", 26565},
+							{#date(2025, 5, 31), "Shops", 23284},
+							{#date(2025, 5, 7), "Online", 5827},
+							{#date(2025, 5, 8), "Online", 6524},
+							{#date(2025, 5, 11), "Online", 4861},
+							{#date(2025, 5, 17), "Online", 5341},
+							{#date(2025, 5, 19), "Online", 5376},
+							{#date(2025, 5, 23), "Online", 4264},
+							{#date(2025, 5, 26), "Online", 5503},
+							{#date(2025, 5, 27), "Online", 8513},
+							{#date(2025, 5, 31), "Online", 5922},
+							{#date(2025, 5, 3), "B2B", 5298},
+							{#date(2025, 5, 12), "B2B", 4192},
+							{#date(2025, 5, 14), "B2B", 4552},
+							{#date(2025, 5, 18), "B2B", 5651},
+							{#date(2025, 5, 24), "B2B", 5076},
+							{#date(2025, 5, 27), "B2B", 3462},
+							{#date(2025, 5, 31), "B2B", 5284},
+							{#date(2025, 6, 12), "Shops", 21998},
+							{#date(2025, 6, 13), "Shops", 12593},
+							{#date(2025, 6, 16), "Shops", 15121},
+							{#date(2025, 6, 19), "Shops", 14943},
+							{#date(2025, 6, 28), "Shops", 22002},
+							{#date(2025, 6, 30), "Shops", 16790},
+							{#date(2025, 6, 12), "Online", 7358},
+							{#date(2025, 6, 19), "Online", 7748},
+							{#date(2025, 6, 20), "Online", 7992},
+							{#date(2025, 6, 22), "Online", 9924},
+							{#date(2025, 6, 27), "Online", 6366},
+							{#date(2025, 6, 28), "Online", 5115},
+							{#date(2025, 6, 30), "Online", 9268},
+							{#date(2025, 6, 4), "B2B", 3843},
+							{#date(2025, 6, 9), "B2B", 5912},
+							{#date(2025, 6, 10), "B2B", 3822},
+							{#date(2025, 6, 14), "B2B", 6549},
+							{#date(2025, 6, 20), "B2B", 5187},
+							{#date(2025, 6, 25), "B2B", 3732},
+							{#date(2025, 6, 30), "B2B", 3737},
+							{#date(2025, 7, 8), "Shops", 14555},
+							{#date(2025, 7, 15), "Shops", 23084},
+							{#date(2025, 7, 17), "Shops", 18859},
+							{#date(2025, 7, 24), "Shops", 13981},
+							{#date(2025, 7, 26), "Shops", 18436},
+							{#date(2025, 7, 31), "Shops", 12656},
+							{#date(2025, 7, 3), "Online", 11425},
+							{#date(2025, 7, 6), "Online", 13014},
+							{#date(2025, 7, 13), "Online", 12472},
+							{#date(2025, 7, 21), "Online", 11470},
+							{#date(2025, 7, 31), "Online", 6622},
+							{#date(2025, 7, 3), "B2B", 4034},
+							{#date(2025, 7, 4), "B2B", 4082},
+							{#date(2025, 7, 7), "B2B", 2053},
+							{#date(2025, 7, 9), "B2B", 3307},
+							{#date(2025, 7, 15), "B2B", 3935},
+							{#date(2025, 7, 22), "B2B", 3418},
+							{#date(2025, 7, 25), "B2B", 2607},
+							{#date(2025, 7, 29), "B2B", 1922},
+							{#date(2025, 7, 31), "B2B", 4068},
+							{#date(2025, 8, 3), "Shops", 18188},
+							{#date(2025, 8, 12), "Shops", 17141},
+							{#date(2025, 8, 21), "Shops", 15688},
+							{#date(2025, 8, 26), "Shops", 12428},
+							{#date(2025, 8, 27), "Shops", 12165},
+							{#date(2025, 8, 31), "Shops", 12872},
+							{#date(2025, 8, 3), "Online", 8127},
+							{#date(2025, 8, 4), "Online", 6223},
+							{#date(2025, 8, 12), "Online", 11276},
+							{#date(2025, 8, 17), "Online", 6166},
+							{#date(2025, 8, 20), "Online", 10138},
+							{#date(2025, 8, 24), "Online", 5592},
+							{#date(2025, 8, 31), "Online", 8812},
+							{#date(2025, 8, 6), "B2B", 6849},
+							{#date(2025, 8, 10), "B2B", 3924},
+							{#date(2025, 8, 11), "B2B", 3658},
+							{#date(2025, 8, 30), "B2B", 5965},
+							{#date(2025, 8, 31), "B2B", 6788},
+							{#date(2025, 9, 10), "Shops", 16083},
+							{#date(2025, 9, 11), "Shops", 20268},
+							{#date(2025, 9, 18), "Shops", 13955},
+							{#date(2025, 9, 21), "Shops", 23799},
+							{#date(2025, 9, 29), "Shops", 13502},
+							{#date(2025, 9, 30), "Shops", 14386},
+							{#date(2025, 9, 6), "Online", 8339},
+							{#date(2025, 9, 7), "Online", 13721},
+							{#date(2025, 9, 8), "Online", 7358},
+							{#date(2025, 9, 11), "Online", 14859},
+							{#date(2025, 9, 14), "Online", 12119},
+							{#date(2025, 9, 30), "Online", 12374},
+							{#date(2025, 9, 12), "B2B", 3712},
+							{#date(2025, 9, 14), "B2B", 4125},
+							{#date(2025, 9, 19), "B2B", 4573},
+							{#date(2025, 9, 22), "B2B", 4194},
+							{#date(2025, 9, 23), "B2B", 4322},
+							{#date(2025, 9, 24), "B2B", 2649},
+							{#date(2025, 9, 27), "B2B", 2871},
+							{#date(2025, 9, 30), "B2B", 4791},
+							{#date(2025, 10, 9), "Shops", 19509},
+							{#date(2025, 10, 16), "Shops", 25636},
+							{#date(2025, 10, 17), "Shops", 15792},
+							{#date(2025, 10, 21), "Shops", 14704},
+							{#date(2025, 10, 27), "Shops", 19400},
+							{#date(2025, 10, 31), "Shops", 23050},
+							{#date(2025, 10, 2), "Online", 8566},
+							{#date(2025, 10, 4), "Online", 6649},
+							{#date(2025, 10, 10), "Online", 5535},
+							{#date(2025, 10, 13), "Online", 5953},
+							{#date(2025, 10, 16), "Online", 4115},
+							{#date(2025, 10, 21), "Online", 9221},
+							{#date(2025, 10, 25), "Online", 8362},
+							{#date(2025, 10, 31), "Online", 4045},
+							{#date(2025, 10, 5), "B2B", 5590},
+							{#date(2025, 10, 15), "B2B", 6564},
+							{#date(2025, 10, 19), "B2B", 8156},
+							{#date(2025, 10, 25), "B2B", 4080},
+							{#date(2025, 10, 27), "B2B", 8318},
+							{#date(2025, 10, 31), "B2B", 3755},
+							{#date(2025, 11, 4), "Shops", 11862},
+							{#date(2025, 11, 11), "Shops", 8894},
+							{#date(2025, 11, 12), "Shops", 9532},
+							{#date(2025, 11, 21), "Shops", 10784},
+							{#date(2025, 11, 23), "Shops", 10601},
+							{#date(2025, 11, 25), "Shops", 10847},
+							{#date(2025, 11, 27), "Shops", 15067},
+							{#date(2025, 11, 28), "Shops", 10878},
+							{#date(2025, 11, 30), "Shops", 13332},
+							{#date(2025, 11, 5), "Online", 17887},
+							{#date(2025, 11, 22), "Online", 11591},
+							{#date(2025, 11, 23), "Online", 8531},
+							{#date(2025, 11, 24), "Online", 10713},
+							{#date(2025, 11, 30), "Online", 12109},
+							{#date(2025, 11, 5), "B2B", 4667},
+							{#date(2025, 11, 6), "B2B", 3548},
+							{#date(2025, 11, 10), "B2B", 5468},
+							{#date(2025, 11, 16), "B2B", 4766},
+							{#date(2025, 11, 18), "B2B", 6587},
+							{#date(2025, 11, 21), "B2B", 5530},
+							{#date(2025, 11, 30), "B2B", 4806},
+							{#date(2025, 12, 3), "Shops", 17622},
+							{#date(2025, 12, 15), "Shops", 12711},
+							{#date(2025, 12, 16), "Shops", 9472},
+							{#date(2025, 12, 21), "Shops", 18399},
+							{#date(2025, 12, 22), "Shops", 9176},
+							{#date(2025, 12, 28), "Shops", 15693},
+							{#date(2025, 12, 29), "Shops", 15151},
+							{#date(2025, 12, 31), "Shops", 11888},
+							{#date(2025, 12, 5), "Online", 8437},
+							{#date(2025, 12, 6), "Online", 5277},
+							{#date(2025, 12, 7), "Online", 8732},
+							{#date(2025, 12, 13), "Online", 9520},
+							{#date(2025, 12, 17), "Online", 7140},
+							{#date(2025, 12, 18), "Online", 6036},
+							{#date(2025, 12, 19), "Online", 7741},
+							{#date(2025, 12, 23), "Online", 11420},
+							{#date(2025, 12, 31), "Online", 10420},
+							{#date(2025, 12, 1), "B2B", 11547},
+							{#date(2025, 12, 2), "B2B", 7798},
+							{#date(2025, 12, 15), "B2B", 5689},
+							{#date(2025, 12, 23), "B2B", 5525},
+							{#date(2025, 12, 31), "B2B", 5606},
+							{#date(2026, 1, 1), "Shops", 18324},
+							{#date(2026, 1, 2), "Shops", 12654},
+							{#date(2026, 1, 10), "Shops", 18818},
+							{#date(2026, 1, 19), "Shops", 13656},
+							{#date(2026, 1, 21), "Shops", 19482},
+							{#date(2026, 1, 31), "Shops", 8802},
+							{#date(2026, 1, 7), "Online", 10729},
+							{#date(2026, 1, 16), "Online", 9064},
+							{#date(2026, 1, 17), "Online", 10702},
+							{#date(2026, 1, 30), "Online", 10231},
+							{#date(2026, 1, 31), "Online", 7262},
+							{#date(2026, 1, 3), "B2B", 6890},
+							{#date(2026, 1, 5), "B2B", 5731},
+							{#date(2026, 1, 22), "B2B", 4440},
+							{#date(2026, 1, 23), "B2B", 5456},
+							{#date(2026, 1, 25), "B2B", 5698},
+							{#date(2026, 1, 31), "B2B", 4061},
+							{#date(2026, 2, 1), "Shops", 14590},
+							{#date(2026, 2, 3), "Shops", 12483},
+							{#date(2026, 2, 10), "Shops", 11030},
+							{#date(2026, 2, 16), "Shops", 21608},
+							{#date(2026, 2, 25), "Shops", 14511},
+							{#date(2026, 2, 28), "Shops", 14489},
+							{#date(2026, 2, 1), "Online", 4776},
+							{#date(2026, 2, 7), "Online", 7921},
+							{#date(2026, 2, 13), "Online", 7148},
+							{#date(2026, 2, 20), "Online", 8222},
+							{#date(2026, 2, 23), "Online", 7783},
+							{#date(2026, 2, 24), "Online", 6329},
+							{#date(2026, 2, 28), "Online", 7456},
+							{#date(2026, 2, 3), "B2B", 5368},
+							{#date(2026, 2, 8), "B2B", 4429},
+							{#date(2026, 2, 12), "B2B", 4255},
+							{#date(2026, 2, 14), "B2B", 4135},
+							{#date(2026, 2, 17), "B2B", 4645},
+							{#date(2026, 2, 21), "B2B", 3800},
+							{#date(2026, 2, 28), "B2B", 3022},
+							{#date(2026, 3, 4), "Shops", 13269},
+							{#date(2026, 3, 8), "Shops", 20706},
+							{#date(2026, 3, 16), "Shops", 15936},
+							{#date(2026, 3, 17), "Shops", 20657},
+							{#date(2026, 3, 26), "Shops", 14353},
+							{#date(2026, 3, 31), "Shops", 17412},
+							{#date(2026, 3, 5), "Online", 9396},
+							{#date(2026, 3, 11), "Online", 11041},
+							{#date(2026, 3, 19), "Online", 16107},
+							{#date(2026, 3, 23), "Online", 8235},
+							{#date(2026, 3, 25), "Online", 9119},
+							{#date(2026, 3, 31), "Online", 12422},
+							{#date(2026, 3, 11), "B2B", 8434},
+							{#date(2026, 3, 12), "B2B", 4823},
+							{#date(2026, 3, 13), "B2B", 6309},
+							{#date(2026, 3, 30), "B2B", 8923},
+							{#date(2026, 3, 31), "B2B", 7858},
+							{#date(2026, 4, 1), "Shops", 14027},
+							{#date(2026, 4, 11), "Shops", 14814},
+							{#date(2026, 4, 14), "Shops", 8158},
+							{#date(2026, 4, 16), "Shops", 12920},
+							{#date(2026, 4, 18), "Shops", 14548},
+							{#date(2026, 4, 20), "Shops", 11652},
+							{#date(2026, 4, 23), "Shops", 10735},
+							{#date(2026, 4, 30), "Shops", 9636},
+							{#date(2026, 4, 2), "Online", 12453},
+							{#date(2026, 4, 4), "Online", 7306},
+							{#date(2026, 4, 6), "Online", 9239},
+							{#date(2026, 4, 19), "Online", 6753},
+							{#date(2026, 4, 20), "Online", 9836},
+							{#date(2026, 4, 27), "Online", 5872},
+							{#date(2026, 4, 29), "Online", 7728},
+							{#date(2026, 4, 30), "Online", 8080},
+							{#date(2026, 4, 6), "B2B", 4545},
+							{#date(2026, 4, 9), "B2B", 5671},
+							{#date(2026, 4, 16), "B2B", 5605},
+							{#date(2026, 4, 20), "B2B", 4047},
+							{#date(2026, 4, 24), "B2B", 4015},
+							{#date(2026, 4, 29), "B2B", 4986},
+							{#date(2026, 4, 30), "B2B", 5374},
+							{#date(2026, 5, 2), "Shops", 11865},
+							{#date(2026, 5, 17), "Shops", 12357},
+							{#date(2026, 5, 21), "Shops", 12618},
+							{#date(2026, 5, 22), "Shops", 16006},
+							{#date(2026, 5, 23), "Shops", 9378},
+							{#date(2026, 5, 25), "Shops", 8944},
+							{#date(2026, 5, 26), "Shops", 17249},
+							{#date(2026, 5, 29), "Shops", 12991},
+							{#date(2026, 5, 31), "Shops", 14914},
+							{#date(2026, 5, 10), "Online", 7514},
+							{#date(2026, 5, 13), "Online", 11323},
+							{#date(2026, 5, 18), "Online", 9098},
+							{#date(2026, 5, 19), "Online", 13008},
+							{#date(2026, 5, 20), "Online", 14199},
+							{#date(2026, 5, 24), "Online", 15057},
+							{#date(2026, 5, 31), "Online", 9578},
+							{#date(2026, 5, 9), "B2B", 5174},
+							{#date(2026, 5, 13), "B2B", 6284},
+							{#date(2026, 5, 20), "B2B", 9981},
+							{#date(2026, 5, 22), "B2B", 10759},
+							{#date(2026, 5, 31), "B2B", 7703},
+							{#date(2026, 6, 3), "Shops", 10315},
+							{#date(2026, 6, 7), "Shops", 20294},
+							{#date(2026, 6, 16), "Shops", 10381},
+							{#date(2026, 6, 18), "Shops", 14525},
+							{#date(2026, 6, 21), "Shops", 16457},
+							{#date(2026, 6, 23), "Shops", 11825},
+							{#date(2026, 6, 30), "Shops", 18630},
+							{#date(2026, 6, 7), "Online", 14973},
+							{#date(2026, 6, 8), "Online", 7691},
+							{#date(2026, 6, 15), "Online", 10835},
+							{#date(2026, 6, 19), "Online", 8576},
+							{#date(2026, 6, 23), "Online", 12494},
+							{#date(2026, 6, 28), "Online", 13047},
+							{#date(2026, 6, 30), "Online", 13153},
+							{#date(2026, 6, 4), "B2B", 6007},
+							{#date(2026, 6, 7), "B2B", 4349},
+							{#date(2026, 6, 9), "B2B", 4444},
+							{#date(2026, 6, 11), "B2B", 5336},
+							{#date(2026, 6, 12), "B2B", 3260},
+							{#date(2026, 6, 24), "B2B", 4083},
+							{#date(2026, 6, 25), "B2B", 4221},
+							{#date(2026, 6, 30), "B2B", 6104},
+							{#date(2026, 7, 4), "Shops", 10936},
+							{#date(2026, 7, 13), "Shops", 12510},
+							{#date(2026, 7, 14), "Shops", 12069},
+							{#date(2026, 7, 16), "Shops", 11607},
+							{#date(2026, 7, 20), "Shops", 7788},
+							{#date(2026, 7, 22), "Shops", 7516},
+							{#date(2026, 7, 23), "Shops", 10720},
+							{#date(2026, 7, 30), "Shops", 12551},
+							{#date(2026, 7, 31), "Shops", 12535},
+							{#date(2026, 7, 1), "Online", 12289},
+							{#date(2026, 7, 7), "Online", 18940},
+							{#date(2026, 7, 17), "Online", 9486},
+							{#date(2026, 7, 27), "Online", 10375},
+							{#date(2026, 7, 29), "Online", 12127},
+							{#date(2026, 7, 31), "Online", 17917},
+							{#date(2026, 7, 1), "B2B", 3077},
+							{#date(2026, 7, 5), "B2B", 3244},
+							{#date(2026, 7, 8), "B2B", 2924},
+							{#date(2026, 7, 10), "B2B", 5448},
+							{#date(2026, 7, 13), "B2B", 5003},
+							{#date(2026, 7, 19), "B2B", 4466},
+							{#date(2026, 7, 24), "B2B", 5830},
+							{#date(2026, 7, 31), "B2B", 4642},
+							{#date(2026, 8, 3), "Shops", 14246},
+							{#date(2026, 8, 10), "Shops", 20984},
+							{#date(2026, 8, 15), "Shops", 14886},
+							{#date(2026, 8, 23), "Shops", 15495},
+							{#date(2026, 8, 31), "Shops", 12355},
+							{#date(2026, 8, 4), "Online", 9586},
+							{#date(2026, 8, 19), "Online", 20653},
+							{#date(2026, 8, 22), "Online", 13832},
+							{#date(2026, 8, 30), "Online", 18080},
+							{#date(2026, 8, 31), "Online", 9484},
+							{#date(2026, 8, 2), "B2B", 4728},
+							{#date(2026, 8, 6), "B2B", 4459},
+							{#date(2026, 8, 12), "B2B", 5812},
+							{#date(2026, 8, 21), "B2B", 2762},
+							{#date(2026, 8, 23), "B2B", 2641},
+							{#date(2026, 8, 27), "B2B", 5069},
+							{#date(2026, 8, 31), "B2B", 2928},
+							{#date(2026, 9, 8), "Shops", 15316},
+							{#date(2026, 9, 12), "Shops", 17374},
+							{#date(2026, 9, 27), "Shops", 17867},
+							{#date(2026, 9, 28), "Shops", 22017},
+							{#date(2026, 9, 29), "Shops", 13740},
+							{#date(2026, 9, 30), "Shops", 22469},
+							{#date(2026, 9, 4), "Online", 23561},
+							{#date(2026, 9, 8), "Online", 11001},
+							{#date(2026, 9, 9), "Online", 10901},
+							{#date(2026, 9, 17), "Online", 21343},
+							{#date(2026, 9, 21), "Online", 15038},
+							{#date(2026, 9, 30), "Online", 17631},
+							{#date(2026, 9, 2), "B2B", 5436},
+							{#date(2026, 9, 11), "B2B", 6144},
+							{#date(2026, 9, 12), "B2B", 7735},
+							{#date(2026, 9, 17), "B2B", 5149},
+							{#date(2026, 9, 29), "B2B", 8026},
+							{#date(2026, 9, 30), "B2B", 7252}
+						}
+					)
+				in
+					Source
+

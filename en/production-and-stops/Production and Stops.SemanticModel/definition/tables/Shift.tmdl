@@ -1,0 +1,27 @@
+/// The shifts of the factory, in the order of the day.
+table Shift
+
+	/// Name of the shift.
+	column Shift
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Shift
+		sortByColumn: Order
+
+	/// Display order.
+	column Order
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition Shift = m
+		mode: import
+		source =
+				let
+					Source = Table.AddIndexColumn(Table.SelectColumns(#"Shift list", {"Shift"}), "Order", 1),
+					Result = Table.TransformColumnTypes(Source, {{"Shift", type text}, {"Order", Int64.Type}})
+				in
+					Result
+

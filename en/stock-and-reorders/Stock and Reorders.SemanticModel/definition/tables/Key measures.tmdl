@@ -1,0 +1,383 @@
+/// All the measures, in folders.
+table 'Key measures'
+
+	/// Made by Eric Sabaté Muga. Nothing depends on this measure: keep it, or delete it.
+	measure 'About this report' =
+			-- Thanks for looking inside. If you make it better, I would love to see it.
+			"Designed by Eric Sabaté Muga, linkedin.com/in/ericsabate"
+		displayFolder: 0 About
+
+	/// The last day with sales. With live data, replace it with TODAY().
+	measure Today = CALCULATE(MAX(Sales[Date]), REMOVEFILTERS())
+		formatString: dd/mm/yyyy
+		displayFolder: 1 Stock
+
+	/// Kilos in the warehouse today.
+	measure 'On hand' = SUM(Stock[Kilos]) + 0
+		formatString: #,0
+		displayFolder: 1 Stock
+
+	/// Kilos already ordered that have not arrived.
+	measure Coming = SUM(Incoming[Kilos])
+		formatString: #,0
+		displayFolder: 1 Stock
+
+	/// What the stock of today cost.
+	measure 'Stock value' = SUMX(VALUES(Product[Product key]), [On hand] * CALCULATE(MAX(Product[Cost])))
+		formatString: €#,0,.0"K"
+		displayFolder: 1 Stock
+
+	/// Days the stock lasts if you sell what you usually sell. For several products, it weighs each one by its cost.
+	measure 'Days left' = DIVIDE([Stock value], SUMX(VALUES(Product[Product key]), [Kilos a day] * CALCULATE(MAX(Product[Cost]))))
+		formatString: #,0
+		displayFolder: 1 Stock
+
+	/// Days left of the product that runs out first, without what is on the way.
+	measure 'First to run out' = MINX(VALUES(Product[Product key]), [Days left])
+		formatString: #,0
+		displayFolder: 1 Stock
+
+	/// Average kilos sold a day in the last 90 days. Days without sales count.
+	measure 'Kilos a day' =
+			VAR LastDay = [Today]
+			RETURN
+			    DIVIDE(CALCULATE(SUM(Sales[Kilos]), KEEPFILTERS(Sales[Date] > LastDay - 90)), 90)
+		formatString: #,0.0
+		displayFolder: 2 Demand
+
+	/// How much sales change from one day to another: the standard deviation, for one product.
+	measure 'Swing a day' =
+			VAR LastDay = [Today]
+			VAR Squares = SUMX(CALCULATETABLE(VALUES(Sales[Date]), KEEPFILTERS(Sales[Date] > LastDay - 90)), CALCULATE(SUM(Sales[Kilos])) ^ 2)
+			RETURN
+			    SQRT(MAX(0, DIVIDE(Squares, 90) - [Kilos a day] ^ 2))
+		formatString: #,0.0
+		displayFolder: 2 Demand
+
+	/// Average sales a week in the last 90 days, in euros.
+	measure 'Sales a week' = SUMX(VALUES(Product[Product key]), [Kilos a day] * 7 * CALCULATE(MAX(Product[Price])))
+		formatString: €#,0,.0"K"
+		displayFolder: 2 Demand
+
+	/// Average days that an order really took to arrive in the last year.
+	measure 'Days to arrive' = CALCULATE(AVERAGE(Delivery[Days]), REMOVEFILTERS(Supplier), TREATAS(VALUES(Product[Supplier key]), Supplier[Supplier key]))
+		formatString: #,0.0
+		displayFolder: 3 Suppliers
+
+	/// How much the days to arrive change from one order to another: the standard deviation.
+	measure 'Swing of the delivery' = CALCULATE(STDEV.P(Delivery[Days]), REMOVEFILTERS(Supplier), TREATAS(VALUES(Product[Supplier key]), Supplier[Supplier key]))
+		formatString: #,0.0
+		displayFolder: 3 Suppliers
+
+	/// Days that the supplier promised.
+	measure Promised = CALCULATE(AVERAGE(Supplier[Promised days]), REMOVEFILTERS(Supplier), TREATAS(VALUES(Product[Supplier key]), Supplier[Supplier key]))
+		formatString: #,0
+		displayFolder: 3 Suppliers
+
+	/// How sure you want to be of not running out while an order travels.
+	measure 'Certainty chosen' = SELECTEDVALUE(Certainty[Certainty], 0.95)
+		formatString: 0%
+		displayFolder: 4 Order
+
+	/// Safety stock in kilos: what you keep in case you sell more or the order comes late.
+	measure 'Just in case' =
+			VAR Z = NORM.S.INV([Certainty chosen])
+			RETURN
+			    -- eric: sales and suppliers both surprise you. The two risks go together under one square root
+			    SUMX(VALUES(Product[Product key]), Z * SQRT([Days to arrive] * [Swing a day] ^ 2 + [Kilos a day] ^ 2 * [Swing of the delivery] ^ 2))
+		formatString: #,0
+		displayFolder: 4 Order
+
+	/// When stock plus what is on the way falls to these kilos, it is time to order.
+	measure 'Order point' = SUMX(VALUES(Product[Product key]), [Kilos a day] * [Days to arrive]) + [Just in case]
+		formatString: #,0
+		displayFolder: 4 Order
+
+	/// The kilos you want after ordering: the order point plus the days until the next order.
+	measure 'Full jar' = [Order point] + SUMX(VALUES(Product[Product key]), [Kilos a day]) * CALCULATE(MAX(Assumptions[Value]), REMOVEFILTERS(Assumptions), Assumptions[Assumption] = "Days between orders")
+		formatString: #,0
+		displayFolder: 4 Order
+
+	/// Kilos to order today, in whole sacks. Blank when there is still enough.
+	measure 'Order kilos' =
+			VAR Kilos =
+			    SUMX(
+			        VALUES(Product[Product key]),
+			        VAR Position = [On hand] + [Coming]
+			        VAR Sack = CALCULATE(MAX(Product[Sack]))
+			        RETURN
+			            IF(Position <= [Order point], ROUNDUP(ROUND(DIVIDE([Full jar] - Position, Sack), 6), 0) * Sack)
+			    )
+			RETURN
+			    IF(Kilos > 0, Kilos)
+		formatString: #,0
+		displayFolder: 4 Order
+
+	/// What the order of today costs.
+	measure 'Order value' = SUMX(VALUES(Product[Product key]), [Order kilos] * CALCULATE(MAX(Product[Cost])))
+		formatString: €#,0,.0"K"
+		displayFolder: 4 Order
+
+	/// Products that need an order today.
+	measure 'Products to order' = COUNTROWS(FILTER(VALUES(Product[Product key]), [Order kilos] > 0)) + 0
+		formatString: 0
+		displayFolder: 4 Order
+
+	/// Money in safety stock.
+	measure 'Just in case value' = SUMX(VALUES(Product[Product key]), [Just in case] * CALCULATE(MAX(Product[Cost])))
+		formatString: €#,0,.0"K"
+		displayFolder: 4 Order
+
+	/// Kilos you cannot sell because the stock ends before an order of today arrives.
+	measure 'Kilos lost' =
+			VAR Now_ = [Today]
+			RETURN
+			    SUMX(
+			        VALUES(Product[Product key]),
+			        VAR Daily = [Kilos a day]
+			        VAR Have = [On hand]
+			        VAR Travel = INT([Days to arrive])
+			        VAR Coming = CALCULATETABLE(SELECTCOLUMNS(Incoming, "@in", INT(Incoming[Arrives]) - INT(Now_), "@kg", Incoming[Kilos]))
+			        RETURN
+			            MAX(0, MAXX(FILTER(ALL('Day'[Day]), 'Day'[Day] <= Travel), VAR T = 'Day'[Day] RETURN Daily * T - Have - SUMX(FILTER(Coming, [@in] <= T), [@kg])))
+			    )
+		formatString: #,0
+		displayFolder: 5 Risk and money
+
+	/// Sales you lose if the stock ends before an order of today arrives.
+	measure 'Sales at risk' = SUMX(VALUES(Product[Product key]), [Kilos lost] * CALCULATE(MAX(Product[Price])))
+		formatString: €#,0,.0"K";;"–"
+		displayFolder: 5 Risk and money
+
+	/// Products that end before an order of today arrives.
+	measure 'Products that run out' = COUNTROWS(FILTER(VALUES(Product[Product key]), [Kilos lost] > 0)) + 0
+		formatString: 0
+		displayFolder: 5 Risk and money
+
+	/// Kilos that will take longer to sell than the limit in Assumptions.
+	measure 'Kilos asleep' = VAR Limit = CALCULATE(MAX(Assumptions[Value]), REMOVEFILTERS(Assumptions), Assumptions[Assumption] = "Asleep after") RETURN SUMX(VALUES(Product[Product key]), MAX(0, [On hand] - [Kilos a day] * Limit))
+		formatString: #,0
+		displayFolder: 5 Risk and money
+
+	/// Cost of the kilos that will take too long to sell.
+	measure 'Money asleep' = SUMX(VALUES(Product[Product key]), [Kilos asleep] * CALCULATE(MAX(Product[Cost])))
+		formatString: €#,0,.0"K"
+		displayFolder: 5 Risk and money
+
+	/// Products with money asleep.
+	measure 'Products asleep' = COUNTROWS(FILTER(VALUES(Product[Product key]), [Kilos asleep] > 0)) + 0
+		formatString: 0
+		displayFolder: 5 Risk and money
+
+	/// Stock you need only because suppliers take longer than promised, or never the same days.
+	measure 'Extra stock for delays' =
+			VAR Z = NORM.S.INV([Certainty chosen])
+			RETURN
+			    SUMX(VALUES(Product[Product key]), ([Order point] - [Kilos a day] * [Promised] - Z * SQRT([Promised]) * [Swing a day]) * CALCULATE(MAX(Product[Cost])))
+		formatString: €#,0,.0"K"
+		displayFolder: 5 Risk and money
+
+	/// Value of the stock on a day, if you order today.
+	measure 'Stock if you order' =
+			VAR Until = MAX('Day'[Day])
+			VAR Now_ = [Today]
+			RETURN
+			    SUMX(
+			        VALUES(Product[Product key]),
+			        VAR Code = Product[Product key]
+			        VAR Daily = [Kilos a day]
+			        VAR Have = [On hand]
+			        VAR Coming = CALCULATETABLE(SELECTCOLUMNS(Incoming, "@in", INT(Incoming[Arrives]) - INT(Now_), "@kg", Incoming[Kilos]))
+			        VAR Travel = [Days to arrive]
+			        VAR Extra = [Order kilos]
+			        -- eric: a customer who finds the shelf empty buys somewhere else, so stock never goes below zero
+			        VAR Missing =
+			            ADDCOLUMNS(
+			                FILTER(ALL('Day'[Day]), 'Day'[Day] <= Until),
+			                "@m", VAR T = 'Day'[Day] RETURN Daily * T - Have - SUMX(FILTER(Coming, [@in] <= T), [@kg]) - IF(T >= Travel, Extra, 0)
+			            )
+			        RETURN
+			            (MAX(0, MAXX(Missing, [@m])) - MAXX(FILTER(Missing, 'Day'[Day] = Until), [@m])) * CALCULATE(MAX(Product[Cost]))
+			    )
+		formatString: €#,0,.0"K"
+		displayFolder: 7 Next 8 weeks
+
+	/// Value of the stock on a day, if you order nothing.
+	measure 'Stock if you do not' =
+			VAR Until = MAX('Day'[Day])
+			VAR Now_ = [Today]
+			RETURN
+			    SUMX(
+			        VALUES(Product[Product key]),
+			        VAR Code = Product[Product key]
+			        VAR Daily = [Kilos a day]
+			        VAR Have = [On hand]
+			        VAR Coming = CALCULATETABLE(SELECTCOLUMNS(Incoming, "@in", INT(Incoming[Arrives]) - INT(Now_), "@kg", Incoming[Kilos]))
+			        VAR Travel = [Days to arrive]
+			        VAR Extra = 0
+			        -- eric: a customer who finds the shelf empty buys somewhere else, so stock never goes below zero
+			        VAR Missing =
+			            ADDCOLUMNS(
+			                FILTER(ALL('Day'[Day]), 'Day'[Day] <= Until),
+			                "@m", VAR T = 'Day'[Day] RETURN Daily * T - Have - SUMX(FILTER(Coming, [@in] <= T), [@kg]) - IF(T >= Travel, Extra, 0)
+			            )
+			        RETURN
+			            (MAX(0, MAXX(Missing, [@m])) - MAXX(FILTER(Missing, 'Day'[Day] = Until), [@m])) * CALCULATE(MAX(Product[Cost]))
+			    )
+		formatString: €#,0,.0"K"
+		displayFolder: 7 Next 8 weeks
+
+	/// The last day of the data. It is next to the menu of every page.
+	measure 'Data until' = "Data until " & FORMAT([Today], "d mmm yyyy")
+		displayFolder: 8 Words
+
+	/// What to order today and what is urgent.
+	measure Headline =
+			VAR Count_ = [Products to order]
+			VAR Late = [Products that run out]
+			RETURN
+			    IF(Count_ = 0, "Nothing to order today", "Order " & Count_ & IF(Count_ = 1, " product", " products") & " today: " & FORMAT([Order value], "€#,0,\K", USERCULTURE()))
+			        & IF(Late > 0, ". " & Late & IF(Late = 1, " runs out", " run out") & " before it arrives")
+		displayFolder: 8 Words
+
+	/// What more certainty costs.
+	measure 'Choice note' =
+			VAR Chosen = [Certainty chosen]
+			VAR Next_ = MINX(FILTER(ALL(Certainty[Certainty]), Certainty[Certainty] > Chosen + 0.0001), Certainty[Certainty])
+			VAR More = CALCULATE([Just in case value], Certainty[Certainty] = Next_) - [Just in case value]
+			RETURN
+			    IF(ISBLANK(Next_), "The safest option, and the one that costs most.", "Going from " & FORMAT(Chosen, "0%", USERCULTURE()) & " to " & FORMAT(Next_, "0%", USERCULTURE()) & " keeps " & FORMAT(More, "€#,0,.0\K", USERCULTURE()) & " more on the shelf.")
+		displayFolder: 8 Words
+
+	/// Sales in danger.
+	measure 'Risk note' = IF([Sales at risk] > 0, FORMAT([Sales at risk], "€#,0,\K", USERCULTURE()) & " of sales at risk, even if you order now", "No sales at risk if you order now")
+		displayFolder: 8 Words
+
+	/// Money in stock that will take too long to sell.
+	measure 'Money headline' =
+			VAR Sleeping = [Money asleep]
+			RETURN
+			    IF(Sleeping > 0, FORMAT(Sleeping, "€#,0,\K", USERCULTURE()) & " asleep in " & [Products asleep] & IF([Products asleep] = 1, " product", " products"), "No money asleep")
+			        & IF([Extra stock for delays] > 0, ", and " & FORMAT([Extra stock for delays], "€#,0,\K", USERCULTURE()) & " more for late suppliers")
+		displayFolder: 8 Words
+
+	/// Days that all the stock lasts.
+	measure 'Stock note' = "Lasts " & FORMAT([Days left], "0", USERCULTURE()) & " days"
+		displayFolder: 8 Words
+
+	/// Share of the stock that is asleep.
+	measure 'Asleep note' = FORMAT(DIVIDE([Money asleep], [Stock value]) * 100, "0", USERCULTURE()) & "% of the stock"
+		displayFolder: 8 Words
+
+	/// What the money for delays is.
+	measure 'Delay note' = "If they kept their word, you would not need it"
+		displayFolder: 8 Words
+
+	/// The certainty chosen on the first page.
+	measure 'Spare note' = "To be " & FORMAT([Certainty chosen], "0%", USERCULTURE()) & " sure"
+		displayFolder: 8 Words
+
+	/// How full each jar is. A product with too much stock does not hide another with too little.
+	measure 'Jar level' = DIVIDE(SUMX(VALUES(Product[Product key]), MIN([On hand], [Full jar]) * CALCULATE(MAX(Product[Cost]))), SUMX(VALUES(Product[Product key]), [Full jar] * CALCULATE(MAX(Product[Cost]))))
+		formatString: 0%
+		displayFolder: 9 Behind the images
+
+	/// The mark of the jar: the order point.
+	measure 'Order level' = DIVIDE(SUMX(VALUES(Product[Product key]), [Order point] * CALCULATE(MAX(Product[Cost]))), SUMX(VALUES(Product[Product key]), [Full jar] * CALCULATE(MAX(Product[Cost]))))
+		formatString: 0%
+		displayFolder: 9 Behind the images
+
+	/// Colour of each product on the map.
+	measure 'Dot colour' = SWITCH(TRUE(), [Kilos asleep] > 0, "#F6B21F", [Sales at risk] > 0, "#C3260F", "#A8A196")
+		displayFolder: 9 Behind the images
+
+	/// Where the axis of days starts. If a product is about to run out, it starts sooner.
+	measure 'Left of the map' = MIN(5, MAX(0.5, MINX(ALL(Product[Product key]), [Days left]) * 0.7))
+		formatString: #,0.0
+		displayFolder: 9 Behind the images
+
+	/// Where the axis of days ends, with room for the product that lasts longest.
+	measure 'Right of the map' = MAX(400, MAXX(ALL(Product[Product key]), [Days left]) * 1.4)
+		formatString: #,0
+		displayFolder: 9 Behind the images
+
+	/// Where the axis of the map ends, with room for the biggest circle.
+	measure 'Top of the map' = MAXX(ALLSELECTED(Product[Product key]), [Sales a week]) * 1.18
+		formatString: €#,0,.0"K"
+		displayFolder: 9 Behind the images
+
+	/// One jar per family, filled to the real level.
+	measure Jar =
+			VAR Full = MIN(1, [Jar level])
+			VAR Mark = 243 - ROUND([Order level] * 151, 0)
+			VAR Y = 243 - ROUND(Full * 151, 0)
+			VAR Soon = [First to run out]
+			VAR Late = [Products that run out]
+			VAR Count_ = [Products to order]
+			VAR Tone = MAX(Family[Colour])
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='316' viewBox='0 0 150 316'>" & "<defs><clipPath id='c'><rect x='0' y='" & Y & "' width='150' height='" & 256 - Y & "'/></clipPath></defs><text x='75' y='24' text-anchor='middle' font-family='Segoe UI,Arial' font-weight='700' font-size='23' fill='" & IF(Late > 0, "%23C3260F", "%23211E1A") & "'>" & FORMAT(Soon, "0", USERCULTURE()) & " days</text><text x='75' y='41' text-anchor='middle' font-family='Segoe UI,Arial' font-size='13.5' fill='%23625D55'>until one runs out</text><image href='" & CALCULATE(MAX(Picture[Image]), Picture[Picture] = "Empty") & "' x='17' y='47' width='116' height='209'/><g clip-path='url(%23c)'><image href='" & MAX(Family[Picture]) & "' x='17' y='47' width='116' height='209'/></g>" & IF(Full < 0.97, "<ellipse cx='75' cy='" & Y & "' rx='52' ry='4' fill='" & SUBSTITUTE(Tone, "#", "%23") & "'/>") & "<path d='M20 " & Mark & "H130' stroke='%23FFFFFF' stroke-width='4.5' stroke-linecap='round'/><path d='M20 " & Mark & "H130' stroke='%23211E1A' stroke-width='2' stroke-dasharray='1 5' stroke-linecap='round'/><path d='M131 " & Mark & "l9 -6v12z' fill='%23211E1A'/><rect x='9' y='262' width='132' height='46' rx='7' fill='%23FFFFFF'/><text x='75' y='281' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='15.5' fill='%23211E1A'>" & SUBSTITUTE(MAX(Family[Family]), "&", "&amp;") & "</text><text x='75' y='299' text-anchor='middle' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='12.5' fill='" & IF(Count_ > 0, "%23C3260F", "%234C7A2C") & "'>" & IF(Count_ > 0, Count_ & " to order", "Nothing to order") & "</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Days of stock left, with a mark at the days an order takes to arrive.
+	measure 'Cover bar' =
+			VAR Left_ = [Days left]
+			VAR Travel = [Days to arrive]
+			VAR Short_ = [Sales at risk] > 0
+			VAR Size = MAX(8, ROUND(MIN(Left_, 50) * 3.8, 0))
+			VAR Tick = ROUND(MIN(Travel, 50) * 3.8, 0)
+			RETURN
+			    IF([Order kilos] > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='250' height='40' viewBox='0 0 250 40'>" & "<rect y='12' width='190' height='16' rx='8' fill='%23F3F0EA'/><rect y='12' width='" & Size & "' height='16' rx='8' fill='" & IF(Short_, "%23C3260F", "%23F6B21F") & "'/><rect x='" & Tick - 2 & "' y='4' width='4' height='32' rx='2' fill='%23211E1A' stroke='%23FFFFFF' stroke-width='1.5'/><text x='202' y='27' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='19' fill='" & IF(Short_, "%23C3260F", "%23211E1A") & "'>" & FORMAT(Left_, "0", USERCULTURE()) & "</text>" & "</svg>")
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Stock in the next 8 weeks, if you order today and if you do not.
+	measure 'Next weeks' =
+			VAR Points = ADDCOLUMNS(FILTER(ALL('Day'[Day]), MOD('Day'[Day], 4) = 0), "@a", [Stock if you order], "@b", [Stock if you do not])
+			VAR High = MAXX(Points, MAX([@a], [@b])) * 1.04
+			-- eric: whole numbers only. In a Spanish or German model 12.5 is written 12,5, and that breaks a drawing
+			VAR With_ = CONCATENATEX(Points, ROUND(6 + 'Day'[Day] * 7.3571, 0) & "," & ROUND(212 - DIVIDE([@a], High) * 178, 0), " ", 'Day'[Day])
+			VAR Without_ = CONCATENATEX(Points, ROUND(6 + 'Day'[Day] * 7.3571, 0) & "," & ROUND(212 - DIVIDE([@b], High) * 178, 0), " ", 'Day'[Day])
+			VAR EndA = MAXX(FILTER(Points, 'Day'[Day] = 56), [@a])
+			VAR EndB = MAXX(FILTER(Points, 'Day'[Day] = 56), [@b])
+			VAR Orders = [Order value] > 0
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='424' height='250' viewBox='0 0 424 250'>" & "<defs><linearGradient id='a' x2='0' y2='1'><stop stop-color='%23F6B21F' stop-opacity='.55'/><stop offset='1' stop-color='%23F6B21F' stop-opacity='.03'/></linearGradient></defs><path d='M6 212H418' stroke='%23FFFFFF' stroke-opacity='.3'/><polygon points='6,212 " & With_ & " 418,212' fill='url(%23a)'/>" & IF(Orders, "<polyline points='" & Without_ & "' fill='none' stroke='%23FF8A6B' stroke-width='3.5' stroke-dasharray='2 8' stroke-linecap='round' stroke-linejoin='round'/>") & "<polyline points='" & With_ & "' fill='none' stroke='%23F6B21F' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='8' cy='" & ROUND(212 - DIVIDE(MAXX(FILTER(Points, 'Day'[Day] = 0), [@a]), High) * 178, 0) & "' r='6' fill='%23FFFFFF'/><circle cx='214' cy='14' r='5' fill='%23F6B21F'/><text x='225' y='19' font-family='Segoe UI,Arial' font-size='13.5' fill='%23FFFFFF'>You order today</text><circle cx='336' cy='14' r='5' fill='%23FF8A6B'/><text x='347' y='19' font-family='Segoe UI,Arial' font-size='13.5' fill='%23FFFFFF'>You wait</text><text x='6' y='236' font-family='Segoe UI,Arial' font-size='13.5' fill='%23FFFFFF' fill-opacity='.75'>Today</text><text x='418' y='236' text-anchor='end' font-family='Segoe UI,Arial' font-size='13.5' fill='%23FFFFFF' fill-opacity='.75'>In 8 weeks</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Every delivery of the last year against the days promised.
+	measure Deliveries =
+			VAR Names = ADDCOLUMNS(VALUES(Supplier[Supplier key]), "@n", CALCULATE(MAX(Supplier[Supplier])), "@p", CALCULATE(MAX(Supplier[Promised days])), "@r", CALCULATE(AVERAGE(Delivery[Days])))
+			VAR Placed = ADDCOLUMNS(Names, "@i", RANKX(Names, [@r] - [@p] - Supplier[Supplier key] / 1000, , DESC) - 1)
+			VAR Dots = CONCATENATEX(Placed, VAR I = [@i] VAR Due = [@p] RETURN CONCATENATEX(CALCULATETABLE(Delivery), "<circle cx='" & 150 + Delivery[Days] * 9 & "' cy='" & 34 + I * 62 + (MOD(Delivery[Delivery key] * 3, 5) - 2) * 6 & "' r='5' fill='" & IF(Delivery[Days] > Due, "%23C3260F", "%234C7A2C") & "' fill-opacity='.62'/>", ""), "")
+			VAR Labels = CONCATENATEX(Placed, VAR Y = 34 + [@i] * 62 RETURN "<text x='0' y='" & Y - 2 & "' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='15' fill='%23211E1A'>" & SUBSTITUTE([@n], "&", "&amp;") & "</text><text x='0' y='" & Y + 17 & "' font-family='Segoe UI,Arial' font-size='12.5' fill='%23625D55'>" & FORMAT([@r], "0", USERCULTURE()) & " days, " & IF(ROUND([@r], 0) = [@p], "as promised", "not " & [@p]) & "</text><path d='M150 " & Y & "H652' stroke='%23E9E5DD' stroke-width='1.5'/><rect x='" & 150 + [@p] * 9 + 3 & "' y='" & Y - 20 & "' width='4' height='40' rx='2' fill='%23211E1A'/>", "")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='652' height='292' viewBox='0 0 652 292'>" & "" & Labels & Dots & "<text x='150' y='278' font-family='Segoe UI,Arial' font-size='12.5' fill='%23625D55'>0 days</text><text x='330' y='278' text-anchor='middle' font-family='Segoe UI,Arial' font-size='12.5' fill='%23625D55'>20</text><text x='510' y='278' text-anchor='middle' font-family='Segoe UI,Arial' font-size='12.5' fill='%23625D55'>40 days</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Small report shown when the pointer is on a product.
+	measure 'Tooltip product' =
+			VAR Subject = SUBSTITUTE(SELECTEDVALUE(Product[Product], "All products"), "&", "&amp;")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='192' viewBox='0 0 300 192'>" & "<rect width='300' height='5' fill='%23211E1A'/><text x='16' y='36' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='16' fill='%23211E1A'>" & Subject & "</text><path d='M16 49H284' stroke='%23E9E5DD'/><text x='16' y='68' font-family='Segoe UI,Arial' font-size='13' fill='%23625D55'>Sold a day</text><text x='284' y='68' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23211E1A'>" & FORMAT([Kilos a day], "#,0", USERCULTURE()) & " kg" & "</text><path d='M16 76H284' stroke='%23E9E5DD'/><text x='16' y='95' font-family='Segoe UI,Arial' font-size='13' fill='%23625D55'>Days left</text><text x='284' y='95' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23211E1A'>" & FORMAT([Days left], "#,0", USERCULTURE()) & "</text><path d='M16 103H284' stroke='%23E9E5DD'/><text x='16' y='122' font-family='Segoe UI,Arial' font-size='13' fill='%23625D55'>Days to arrive</text><text x='284' y='122' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23211E1A'>" & FORMAT([Days to arrive], "0", USERCULTURE()) & "</text><path d='M16 130H284' stroke='%23E9E5DD'/><text x='16' y='149' font-family='Segoe UI,Arial' font-size='13' fill='%23625D55'>Order point</text><text x='284' y='149' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23211E1A'>" & FORMAT([Order point], "#,0", USERCULTURE()) & " kg" & "</text><path d='M16 157H284' stroke='%23E9E5DD'/><text x='16' y='176' font-family='Segoe UI,Arial' font-size='13' fill='%23625D55'>On hand</text><text x='284' y='176' text-anchor='end' font-family='Segoe UI Semibold,Segoe UI,Arial' font-size='13.5' fill='%23211E1A'>" & FORMAT([On hand], "#,0", USERCULTURE()) & " kg" & "</text>" & "</svg>"
+		displayFolder: 6 Images
+		dataCategory: ImageUrl
+
+	/// Empty column. Keeps the table visible.
+	column Note
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Note
+
+	partition 'Key measures' = m
+		mode: import
+		source =
+				let
+					Source = #table(type table [Note = text], {})
+				in
+					Source
+

@@ -1,0 +1,36 @@
+/// Pedidos que aún no han llegado.
+table Incoming
+
+	/// Debe coincidir con Product[Product key].
+	column 'Product key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Product key
+
+	/// Kilos pedidos.
+	column Kilos
+		dataType: double
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Kilos
+
+	/// Día en que los esperas.
+	column Arrives
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Arrives
+
+	partition Incoming = m
+		mode: import
+		source =
+				let
+					Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i45WMlTSUTKyNDAAUQZGZrqGRroGlkqxOtFK5kAhExQJQ3Ol2FgA", BinaryEncoding.Base64), Compression.Deflate)), {"Product key", "Kilos", "Arrives"}),
+					Typed = Table.TransformColumnTypes(Source, {{"Product key", Int64.Type}, {"Kilos", type number}, {"Arrives", type date}}, "en-US")
+				in
+					Typed
+

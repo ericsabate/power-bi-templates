@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Stock and Reorders"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "d16e6338-3f70-58c3-af7f-4215a0d2d816"
+  }
+}

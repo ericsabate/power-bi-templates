@@ -1,0 +1,24 @@
+relationship sales_product
+	fromColumn: Sales.'Product key'
+	toColumn: Product.'Product key'
+
+relationship stock_product
+	fromColumn: Stock.'Product key'
+	toColumn: Product.'Product key'
+
+relationship incoming_product
+	fromColumn: Incoming.'Product key'
+	toColumn: Product.'Product key'
+
+relationship product_family
+	fromColumn: Product.'Family key'
+	toColumn: Family.'Family key'
+
+relationship product_supplier
+	fromColumn: Product.'Supplier key'
+	toColumn: Supplier.'Supplier key'
+
+relationship delivery_supplier
+	fromColumn: Delivery.'Supplier key'
+	toColumn: Supplier.'Supplier key'
+

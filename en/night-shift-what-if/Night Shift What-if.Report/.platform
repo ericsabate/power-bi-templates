@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Night Shift What-if"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "78b78394-8ab4-55d6-8135-439c5ab1c7af"
+  }
+}

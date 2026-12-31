@@ -1,0 +1,66 @@
+/// Qué puede salir mal todavía, su probabilidad y qué haces.
+table Risk
+
+	/// Proyecto del riesgo.
+	column Project
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Project
+
+	/// Qué puede pasar.
+	column Risk
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Risk
+
+	/// De 0 a 1.
+	column Chance
+		dataType: double
+		isHidden
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Chance
+
+	/// Lo que costaría.
+	column Cost
+		dataType: double
+		isHidden
+		formatString: #,0 €
+		summarizeBy: none
+		sourceColumn: Cost
+
+	/// Lo que haces para que no pase.
+	column 'What we do'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: What we do
+
+	partition Risk = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [#"Project" = text, #"Risk" = text, #"Chance" = number, #"Cost" = number, #"What we do" = text],
+						{
+							{"Viviendas", "Se va el equipo de estructura", 0.3, 260000, "Prima por la última planta"},
+							{"Viviendas", "Los azulejos llegan tarde", 0.4, 90000, "Pedirlos ya"},
+							{"Viviendas", "Quejas por el ruido", 0.5, 40000, "Sin taladro antes de las 9"},
+							{"Hotel", "Sube el precio del vidrio", 0.5, 310000, "Cerrar el precio ya"},
+							{"Hotel", "Agua bajo los cimientos", 0.2, 420000, "Dos sondeos más"},
+							{"Hotel", "La marca pide cambios", 0.3, 180000, "Cerrar el diseño ya"},
+							{"Mercado", "Lluvia con la cubierta abierta", 0.5, 110000, "Cubrirla con una carpa"},
+							{"Mercado", "Los puestos piden más sitio", 0.3, 70000, "Reunión el 10 de diciembre"},
+							{"Clínica", "Nuevo modelo de rayos X", 0.3, 140000, "Pedir los planos finales"},
+							{"Clínica", "Otra salida de emergencia", 0.2, 190000, "Consultar a los bomberos"},
+							{"Escuela", "Viviendas retrasa Fachadas", 0.6, 120000, "Buscar un segundo equipo"},
+							{"Escuela", "Amianto en el muro viejo", 0.1, 260000, "Analizarlo antes de seguir"},
+							{"Oficinas", "Licencia dos meses tarde", 0.4, 230000, "Llamar cada semana"},
+							{"Oficinas", "Un inquilino pide otra planta", 0.3, 160000, "Decidirlo antes de seguir"},
+							{"Biblioteca", "Humedad en el archivo", 0.2, 80000, "Dejar la calefacción puesta"},
+							{"Piscina", "Falla la prueba del agua", 0.1, 60000, "Otra prueba en diciembre"}
+						}
+					)
+				in
+					Source
+

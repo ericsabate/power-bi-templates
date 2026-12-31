@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Production and Stops"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3039d43f-df72-5c0e-8097-3e9e7433b7cb"
+  }
+}

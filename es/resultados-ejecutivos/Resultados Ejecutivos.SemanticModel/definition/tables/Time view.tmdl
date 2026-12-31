@@ -1,0 +1,29 @@
+/// Aplica el mismo periodo a todas las medidas.
+table 'Time view'
+
+	calculationGroup
+		precedence: 10
+
+		/// Solo el mes seleccionado.
+		calculationItem Mes = SELECTEDMEASURE()
+
+		/// De enero al mes seleccionado.
+		calculationItem Acumulado = CALCULATE(SELECTEDMEASURE(), DATESYTD('Date'[Date]))
+
+		/// Los doce meses que terminan en el mes seleccionado.
+		calculationItem '12 meses' = CALCULATE(SELECTEDMEASURE(), DATESINPERIOD('Date'[Date], MAX('Date'[Date]), -12, MONTH))
+
+	/// Cómo cuenta el tiempo cada cifra: Mes, Acumulado o 12 meses.
+	column 'Time view'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+	/// Orden de aparición.
+	column Ordinal
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordinal
+
